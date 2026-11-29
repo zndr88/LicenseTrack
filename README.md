@@ -20,7 +20,7 @@ Version 1.2.2 is a maintenance release for 1.2. It fixes an issue where
 editing one license could save onto another, makes warnings and load errors
 visible, and adds copy buttons, sorting and export on the Renewal Workbench,
 and search on the Contracts page. See the
-[release notes](CHANGELOG.md#122---2026-11-22) and
+[release notes](CHANGELOG.md#122---2026-11-30) and
 [upgrade guide](wiki/operations/upgrade.md#upgrading-to-122).
 
 Version 1.2.1 was a fix release for 1.2.0, with security dependency updates
