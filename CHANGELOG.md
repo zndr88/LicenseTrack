@@ -15,7 +15,7 @@ contracts will be called out under a **Breaking** heading in future releases.
 
 ## [Unreleased]
 
-## [1.2.2] - 2026-11-22
+## [1.2.2] - 2026-11-30
 
 This maintenance release for 1.2 fixes an issue where editing one license
 could save onto another, shows warnings and load errors as such, and adds
