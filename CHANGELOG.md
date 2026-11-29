@@ -15,6 +15,34 @@ contracts will be called out under a **Breaking** heading in future releases.
 
 ## [Unreleased]
 
+### Added
+
+- `python -m app.upgrade` upgrades the database as a separate step, taking the
+  same pre-upgrade snapshot as startup. Set `RUN_MIGRATIONS_ON_STARTUP=false`
+  to stop the app from upgrading at startup; it then refuses to start until the
+  database is current. Startup upgrades stay on by default.
+
+### Changed
+
+- The SQLite database now runs in WAL mode, which makes busy servers faster.
+  The database folder now also holds `licenses.db-wal` and `licenses.db-shm`
+  while the app runs; keep them with the database and keep it on a local disk.
+- When more than one copy of LicenseTrack shares a database, license retirement,
+  maintenance hand-over, the evidence-transfer retry and the scheduled backup now
+  run in only one copy at a time.
+- PO numbers are now matched through a stored, normalized copy of the PO number
+  instead of a database function. Matching rules are unchanged. Existing
+  databases are updated automatically on upgrade.
+
+### Fixed
+
+- Several requests writing at the same time no longer fail with a server
+  error. A write now waits up to 15 seconds for the database; if it is still
+  busy, the API answers 503 with a `Retry-After` header so integrations can
+  retry.
+- Restoring a backup no longer leaves temporary database files behind in the
+  database folder.
+
 ## [1.2.2] - 2026-11-30
 
 This maintenance release for 1.2 fixes an issue where editing one license
@@ -35,10 +63,6 @@ page and CSV import. It adds no database migrations; see the
 - License Details has copy buttons next to the LT reference, external
   reference, PO number, contract number and invoice numbers, and a "Copy link"
   button for the address of the license. A short message confirms each copy.
-- `python -m app.upgrade` upgrades the database as a separate step, taking the
-  same pre-upgrade snapshot as startup. Set `RUN_MIGRATIONS_ON_STARTUP=false`
-  to stop the app from upgrading at startup; it then refuses to start until the
-  database is current. Startup upgrades stay on by default.
 - License Overview search says when matches are kept out of the list by the
   status chips: "N matches hidden by the status filter", next to the chips and
   in the "No licenses found" message, with a **Show all** link that clears the
@@ -52,15 +76,6 @@ page and CSV import. It adds no database migrations; see the
 - License Details remembers which sections you leave open and opens the
   next license the same way. This is kept per user in the browser; a link to
   a section still opens that section.
-- The SQLite database now runs in WAL mode, which makes busy servers faster.
-  The database folder now also holds `licenses.db-wal` and `licenses.db-shm`
-  while the app runs; keep them with the database and keep it on a local disk.
-- When more than one copy of LicenseTrack shares a database, license retirement,
-  maintenance hand-over, the evidence-transfer retry and the scheduled backup now
-  run in only one copy at a time.
-- PO numbers are now matched through a stored, normalized copy of the PO number
-  instead of a database function. Matching rules are unchanged. Existing
-  databases are updated automatically on upgrade.
 - An error on one page no longer replaces the whole app. The page shows the
   message, with "Try again", and the sidebar and top bar keep working. When a
   browser tab was left open across an upgrade and a page can no longer be
@@ -105,12 +120,6 @@ page and CSV import. It adds no database migrations; see the
   closes the topmost dialog, or the License Details panel when no dialog is
   open, and still asks before discarding unsaved changes. Confirmation dialogs
   now start with the focus on Cancel.
-- Several requests writing at the same time no longer fail with a server
-  error. A write now waits up to 15 seconds for the database; if it is still
-  busy, the API answers 503 with a `Retry-After` header so integrations can
-  retry.
-- Restoring a backup no longer leaves temporary database files behind in the
-  database folder.
 - Renaming a contract number left behind licenses that were created by
   converting a pending order, by a renewal or by CSV import: they kept the old
   number and disappeared from the contract. All licenses that belong to a
