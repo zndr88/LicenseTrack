@@ -1,7 +1,7 @@
 import { isValidNumberValue } from "../utils/formatting.js";
 
 const MONEY_FIELDS = new Set([
-  "quantity", "quantityPerUnit", "unitPrice", "totalPoPrice",
+  "quantity", "quantityPerUnit", "unitPrice",
   "estimatedUnitPrice", "estimatedTotalPrice", "maintenanceQuantity",
   "maintenanceUnitPrice", "maintenanceCost", "poTotalOverride",
 ]);

@@ -113,7 +113,6 @@ describe("demo router", () => {
       parentLicenseId: 11,
       startDate: parent.data.maintenanceStartDate,
       endDate: parent.data.maintenanceEndDate,
-      totalPoPrice: parent.data.maintenanceCost,
     });
   });
 

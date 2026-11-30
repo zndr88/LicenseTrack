@@ -39,7 +39,6 @@ async def create_purchase_license(
         raise HTTPException(status_code=422, detail=f"Item {item_id}: {TYPE_DESCRIPTION_REQUIRED_DETAIL}")
     if license_type == LicenseType.freeware:
         item_data["unit_price"] = ""
-        item_data["total_po_price"] = ""
     item_data["quantity_per_unit"] = item_data.get("quantity_per_unit") or "1"
     try:
         validate_term_date_order(item_data.get("start_date"), item_data.get("end_date"))

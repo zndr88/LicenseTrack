@@ -64,7 +64,6 @@ async def convert_freeware_sourcing_items(
                 "quantity_per_unit": item.quantity_per_unit or "1",
                 "sku_code": item.sku_code or "",
                 "unit_price": "",
-                "total_po_price": "",
                 "currency": item.currency,
                 "start_date": item.start_date,
                 "end_date": item.end_date,

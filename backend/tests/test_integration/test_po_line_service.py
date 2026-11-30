@@ -279,7 +279,7 @@ async def test_pending_order_lines_are_numbered_and_move_together_with_the_po(te
 async def test_converting_an_order_line_gives_the_license_the_same_number(test_app, auth_headers):
     order = await _new_order(test_app, auth_headers, "PO-CONVERT", 1)
     assert _order_numbers(order) == [1]
-    form = {**_LICENSE, "unitPrice": "1", "totalPoPrice": "1", "startDate": "2026-01-01", "endDate": "2026-12-31",
+    form = {**_LICENSE, "unitPrice": "1", "startDate": "2026-01-01", "endDate": "2026-12-31",
             "purchaseDate": "2026-02-01", "poNumber": "PO-CONVERT"}
     converted = await test_app.post(
         f"/api/pending-orders/{order['id']}/convert", data={"data": json.dumps(form)}, headers=auth_headers

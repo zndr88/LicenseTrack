@@ -35,21 +35,26 @@ APP = Path(__file__).resolve().parents[2] / "app"
 
 
 def test_stored_line_total_is_only_touched_by_its_compatibility_owners():
-    """The retired stored Line Total may only be declared, accepted for API
-    compatibility, cleared for freeware, or recognized by CSV to warn."""
+    """The retired stored Line Total may only be declared as a database column
+    or recognized by CSV import to warn."""
     assert find_definitions(
         APP,
         r"\btotal_po_price\b",
         owners={
             "models/license.py",
-            "schemas/license.py",
-            "schemas/pending_order.py",
-            "services/license_write_service.py",
             "routes/csv_import.py",
             "services/csv_fields.py",
             "services/csv_importer.py",
-            "services/conversion/license_converter.py",
-            "services/sourcing_license_conversion_service.py",
-            "services/pending_order_conversion_service.py",
         },
     ) == []
+
+
+def test_stored_line_total_is_not_part_of_the_api():
+    """No license or conversion request or response carries the retired field."""
+    from app.schemas.license import LicenseCreate, LicenseResponse, LicenseUpdate
+    from app.schemas.pending_order import BatchConvertItem, PendingOrderConvertRequest
+    from app.services.license_write_service import ALLOWED_PATCH_FIELDS
+
+    for schema in (LicenseCreate, LicenseUpdate, LicenseResponse, PendingOrderConvertRequest, BatchConvertItem):
+        assert "total_po_price" not in schema.model_fields, schema.__name__
+    assert "totalPoPrice" not in ALLOWED_PATCH_FIELDS

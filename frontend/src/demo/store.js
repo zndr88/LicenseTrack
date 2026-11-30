@@ -205,7 +205,6 @@ export function normaliseTypeOptInFields(data) {
 export function normaliseLicenseTypeFields(data) {
   if (data.licenseType === "freeware") {
     data.unitPrice = "";
-    data.totalPoPrice = "";
   }
   if (isNonExpiringLicenseType(data.licenseType)) data.endDate = null;
   return normaliseTypeOptInFields(data);

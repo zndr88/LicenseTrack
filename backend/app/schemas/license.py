@@ -74,7 +74,6 @@ class LicenseBase(BaseModel):
     quantity_per_unit: str = "1"
     sku_code: str = ""
     unit_price: str = ""
-    total_po_price: str = ""
     currency: str = "EUR"
     start_date: Optional[date] = None
     end_date: Optional[date] = None
@@ -128,7 +127,6 @@ class LicenseBase(BaseModel):
         "quantity",
         "quantity_per_unit",
         "unit_price",
-        "total_po_price",
         "maintenance_quantity",
         "maintenance_unit_price",
         "maintenance_cost",
@@ -224,7 +222,6 @@ class LicenseUpdate(RequestModel):
     quantity_per_unit: Optional[str] = None
     sku_code: Optional[str] = None
     unit_price: Optional[str] = None
-    total_po_price: Optional[str] = None
     currency: Optional[str] = None
     start_date: Optional[date] = None
     end_date: Optional[date] = None
@@ -274,7 +271,7 @@ class LicenseUpdate(RequestModel):
             return None
         return value
 
-    @field_validator("quantity", "quantity_per_unit", "unit_price", "total_po_price", mode="before")
+    @field_validator("quantity", "quantity_per_unit", "unit_price", mode="before")
     @classmethod
     def _validate_canonical_money(cls, v: object) -> object:
         return validate_canonical_money(v)
