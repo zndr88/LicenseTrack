@@ -67,6 +67,21 @@ npm run build
 
 `npm run test:e2e:real` starts a throwaway backend (fresh SQLite database, strict request fields) and the Vite dev server, then runs the real-backend suite in `frontend/tests/real-backend/`. It needs Python 3.12 with the backend requirements installed (set `E2E_PYTHON` to use another interpreter). Test credentials are generated on every run and are never stored.
 
+### Running the backend tests on PostgreSQL
+
+The backend suite runs on SQLite by default. CI also runs it on PostgreSQL 16. To do the same locally, start a throwaway PostgreSQL 16 or newer and point the tests at it:
+
+```bash
+cd backend
+TEST_DATABASE_URL=postgresql+psycopg://USER:PASSWORD@localhost:5432/DATABASE py -3.12 -m pytest tests
+```
+
+The test run wipes that database: never point it at real data. Keep the database in memory or on a fast disk (for a container, `--tmpfs /var/lib/postgresql/data`), because the tests empty tables constantly.
+
+With `TEST_DATABASE_URL` set, only the tests that use the database run: those that take the `db_session` or `separate_connections` fixture, and those marked `postgres`. Everything else behaves the same on any database and is covered by the default run. Tests marked `sqlite_only` check something that exists only on SQLite and are left out.
+
+A new migration must work on both databases, in both directions; `tests/test_unit/test_postgres_schema.py` checks that on PostgreSQL.
+
 Before release, also refresh dependency checks from the current manifests:
 
 ```bash
