@@ -34,6 +34,18 @@ contracts will be called out under a **Breaking** heading in future releases.
   instead of a database function. Matching rules are unchanged. Existing
   databases are updated automatically on upgrade.
 
+### Removed
+
+- **Breaking:** the `totalPoPrice` license API field, deprecated in 1.2.0, is
+  gone from license and pending-order conversion requests and responses. A
+  request that still sends it is handled like any other undocumented field:
+  ignored with a logged warning, or rejected with a 422 when
+  `STRICT_REQUEST_FIELDS=true`. A single-field license update naming
+  `totalPoPrice` is rejected. Line Total stays quantity × unit price and the
+  calculated Total PO Value is unchanged. CSV files and mapping profiles saved
+  before 1.2.0 that still carry a Total PO Price column keep importing; the
+  column is skipped with a warning.
+
 ### Fixed
 
 - Several requests writing at the same time no longer fail with a server

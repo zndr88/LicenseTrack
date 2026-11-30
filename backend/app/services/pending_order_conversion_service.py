@@ -527,7 +527,6 @@ async def convert_pending_order_to_licenses(
             "quantity",
             "quantity_per_unit",
             "unit_price",
-            "total_po_price",
             "currency",
             "start_date",
             "end_date",

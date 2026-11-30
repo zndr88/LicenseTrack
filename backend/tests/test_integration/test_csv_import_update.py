@@ -108,7 +108,7 @@ async def test_apply_update_preserves_existing_invoice_list_when_primary_is_unch
 async def test_apply_update_syncs_included_support_defaults(test_app, auth_headers, db_session):
     created = await _create_license(
         test_app, auth_headers, maintenanceCoverage="included",
-        startDate="2026-01-01", endDate="2026-12-31", totalPoPrice="1200.00",
+        startDate="2026-01-01", endDate="2026-12-31",
     )
     obj = await db_session.get(License, created["id"])
     row = _full_row(created["licenseRef"], db_end_date=date(2027, 12, 31))

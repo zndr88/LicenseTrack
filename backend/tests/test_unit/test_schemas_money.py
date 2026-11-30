@@ -49,9 +49,6 @@ class TestLicenseSchemaMoneyValidation:
     def test_valid_canonical_unit_price(self):
         LicenseCreate(**_LICENSE_REQUIRED, unit_price="1234.50")
 
-    def test_valid_canonical_total_po_price(self):
-        LicenseCreate(**_LICENSE_REQUIRED, total_po_price="999.00")
-
     def test_valid_canonical_maintenance_cost(self):
         LicenseCreate(**_LICENSE_REQUIRED, maintenance_cost="200.00")
 
@@ -62,11 +59,6 @@ class TestLicenseSchemaMoneyValidation:
     def test_rejects_non_canonical_unit_price(self, bad):
         with pytest.raises(ValidationError):
             LicenseCreate(**_LICENSE_REQUIRED, unit_price=bad)
-
-    @pytest.mark.parametrize("bad", INVALID_MONEY)
-    def test_rejects_non_canonical_total_po_price(self, bad):
-        with pytest.raises(ValidationError):
-            LicenseCreate(**_LICENSE_REQUIRED, total_po_price=bad)
 
     @pytest.mark.parametrize("bad", INVALID_MONEY)
     def test_rejects_non_canonical_maintenance_cost(self, bad):
@@ -84,11 +76,6 @@ class TestLicenseUpdateMoneyValidation:
     def test_rejects_non_canonical_unit_price(self, bad):
         with pytest.raises(ValidationError):
             LicenseUpdate(unit_price=bad)
-
-    @pytest.mark.parametrize("bad", INVALID_MONEY)
-    def test_rejects_non_canonical_total_po_price(self, bad):
-        with pytest.raises(ValidationError):
-            LicenseUpdate(total_po_price=bad)
 
     def test_valid_none_fields(self):
         # Partial update with no fields is valid
@@ -158,11 +145,6 @@ class TestPendingOrderConvertSchemaMoneyValidation:
             PendingOrderConvertRequest(**_PO_CONVERT_REQUIRED, unit_price=bad)
 
     @pytest.mark.parametrize("bad", INVALID_MONEY)
-    def test_rejects_non_canonical_total_po_price(self, bad):
-        with pytest.raises(ValidationError):
-            PendingOrderConvertRequest(**_PO_CONVERT_REQUIRED, total_po_price=bad)
-
-    @pytest.mark.parametrize("bad", INVALID_MONEY)
     def test_rejects_non_canonical_quantity(self, bad):
         with pytest.raises(ValidationError):
             PendingOrderConvertRequest(**_PO_CONVERT_REQUIRED, quantity=bad)
@@ -171,7 +153,6 @@ class TestPendingOrderConvertSchemaMoneyValidation:
         PendingOrderConvertRequest(
             **_PO_CONVERT_REQUIRED,
             unit_price="100.00",
-            total_po_price="300.00",
         )
 
     def test_included_support_defaults_do_not_become_submitted_fields(self):

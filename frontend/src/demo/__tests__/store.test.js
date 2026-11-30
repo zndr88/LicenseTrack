@@ -32,7 +32,7 @@ describe("demo store seed/reset", () => {
       maintenanceStartDate: jetbrains.startDate,
       maintenanceEndDate: jetbrains.endDate,
       maintenancePricingBasis: "flat",
-      maintenanceCost: jetbrains.totalPoPrice,
+      maintenanceCost: "11160.00",
     });
   });
 
