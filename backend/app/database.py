@@ -39,7 +39,13 @@ def configure_sqlite_connections(sync_engine) -> None:
         cursor.close()
 
 
-engine = create_async_engine(settings.DATABASE_URL, echo=False)
+def _engine_options(database_url: str) -> dict:
+    # A database server can drop idle connections (restarts, firewalls); test
+    # each pooled connection before use. A SQLite file has no such failure.
+    return {} if database_url.startswith("sqlite") else {"pool_pre_ping": True}
+
+
+engine = create_async_engine(settings.DATABASE_URL, echo=False, **_engine_options(settings.DATABASE_URL))
 configure_sqlite_connections(engine.sync_engine)
 
 AsyncSessionLocal = async_sessionmaker(

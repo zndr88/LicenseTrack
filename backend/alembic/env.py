@@ -1,4 +1,4 @@
-"""Alembic environment - configured for async SQLAlchemy (aiosqlite).
+"""Alembic environment - configured for async SQLAlchemy (aiosqlite or psycopg).
 
 DATABASE_URL is read from app.config (which reads .env), so alembic.ini
 does NOT need a real sqlalchemy.url value - it is overridden below.
@@ -37,7 +37,9 @@ target_metadata = Base.metadata
 # Restore validation can direct Alembic at a staged database. Normal CLI and
 # startup migrations continue to use the configured application database.
 database_url = config.attributes.get("database_url", settings.DATABASE_URL)
-config.set_main_option("sqlalchemy.url", database_url)
+# The ini parser treats "%" as an interpolation marker; a URL-encoded password
+# contains it.
+config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
 
 # ---------------------------------------------------------------------------
@@ -75,6 +77,8 @@ def run_migrations_online() -> None:
     # asyncio.run() being called from a thread-pool executor
     # under uvloop on Linux, which deadlocks on signal handler
     # registration.
+    # psycopg serves sync and async with the same URL, so only the SQLite
+    # async driver suffix needs removing.
     sync_url = database_url.replace("+aiosqlite", "")
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
