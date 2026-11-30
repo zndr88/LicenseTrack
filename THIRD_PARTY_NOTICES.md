@@ -16,6 +16,7 @@ Python backend (see `backend/requirements.txt`):
 - bcrypt (Apache-2.0)
 - cryptography (Apache-2.0 OR BSD-3-Clause)
 - aiosqlite (MIT)
+- psycopg, psycopg-binary (LGPL-3.0-only; PostgreSQL driver, used unmodified as a separately installed library. The binary package bundles libpq and its dependencies under their own licenses.)
 - python-multipart (Apache-2.0)
 - aiosmtplib (MIT)
 - email-validator (Unlicense)
