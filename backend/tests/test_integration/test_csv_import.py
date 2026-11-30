@@ -3071,7 +3071,7 @@ async def test_csv_import_rejects_predecessor_already_renewed(
         software_description="Suite v2 existing",
         license_type=LicenseType.subscription,
         license_metric=LicenseMetric.per_user,
-        license_ref="LT-ALREADY-RENEWED-SUCC",
+        license_ref="LT-RENEWED-SUCC",
     )
     db_session.add(existing_successor)
     await db_session.flush()
