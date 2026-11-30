@@ -34,7 +34,6 @@ from sqlalchemy import inspect as _sa_inspect
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.base import NO_VALUE
 
-from sqlalchemy import text as _sql_text
 from sqlalchemy.pool import NullPool
 
 from tests import postgres as _postgres
@@ -135,7 +134,7 @@ async def db_session():
         )
         configure_connections(engine.sync_engine)
         async with engine.begin() as conn:
-            await conn.execute(_sql_text(_postgres.truncate_statement(Base.metadata)))
+            await _postgres.empty_tables(conn, Base.metadata)
     else:
         engine = create_async_engine(_SQLITE_TEST_DB_URL, echo=False)
         configure_connections(engine.sync_engine)
@@ -160,6 +159,9 @@ def _postgres_engine_options() -> dict:
     # check: the test engine opens a new connection every time.
     options = engine_options(_postgres.POSTGRES_URL)
     options.pop("pool_pre_ping", None)
+    # Test data need not survive a server crash; not waiting for the disk on
+    # every commit makes the run much faster. Applies to this session only.
+    options["connect_args"] = {"options": options["connect_args"]["options"] + " -c synchronous_commit=off"}
     return options
 
 

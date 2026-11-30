@@ -43,7 +43,23 @@ def ensure_schema(metadata) -> None:
     _schema_ready = True
 
 
-def truncate_statement(metadata) -> str:
-    """One statement that empties every table and restarts id numbering at 1."""
-    tables = ", ".join(f'"{table.name}"' for table in metadata.sorted_tables)
-    return f"TRUNCATE {tables} RESTART IDENTITY CASCADE"
+async def empty_tables(connection, metadata) -> None:
+    """Empty every table and restart id numbering at 1.
+
+    Only tables that hold rows are truncated: truncating all of them before
+    every test is slow, because PostgreSQL syncs each truncated table to disk.
+    """
+    probes = " UNION ALL ".join(
+        f"SELECT '{table.name}' WHERE EXISTS (SELECT 1 FROM \"{table.name}\")" for table in metadata.sorted_tables
+    )
+    used = (await connection.execute(text(probes))).scalars().all()
+    if used:
+        names = ", ".join(f'"{name}"' for name in used)
+        await connection.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
+    # A rolled-back insert leaves its table empty but its id counter advanced.
+    await connection.execute(
+        text(
+            "SELECT setval(c.oid, 1, false) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE c.relkind = 'S' AND n.nspname = 'public'"
+        )
+    )
