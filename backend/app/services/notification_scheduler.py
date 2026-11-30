@@ -88,7 +88,13 @@ async def _run_backup(gs: GlobalSettings) -> None:
     """Run create_backup + prune_backups if backup is enabled. Logs but never raises."""
     if not gs.backup_enabled:
         return
-    from app.services.backup_service import run_routine_backup
+    from app.services.backup_service import FileBackupUnavailableError, require_file_backup_support, run_routine_backup
+
+    try:
+        require_file_backup_support()
+    except FileBackupUnavailableError:
+        log.info("Scheduled backup skipped: in-app backups copy the SQLite file and this database is PostgreSQL.")
+        return
 
     try:
         backup_location = str(gs.backup_location)

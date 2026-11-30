@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.dependencies import require_admin
 from app.models.user import User
+from app.services.backup_service import require_file_backup_support
 from app.services.portfolio_reset_service import (
     PORTFOLIO_RESET_CONFIRMATION,
     portfolio_counts,
@@ -49,6 +50,8 @@ async def execute_portfolio_reset(
     if payload.confirmation != PORTFOLIO_RESET_CONFIRMATION:
         raise HTTPException(status_code=422, detail="Confirmation phrase does not match.")
 
+    # The reset first archives the database file; refuse before touching anything.
+    require_file_backup_support()
     ip_address = request.client.host if request.client else None
     try:
         return await reset_portfolio(db, actor=admin, ip_address=ip_address)

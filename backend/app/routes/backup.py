@@ -31,6 +31,7 @@ from app.services.audit_service import log_event
 from app.services.backup_service import (
     create_document_restore_safety_archive,
     document_storage_reconciliation,
+    require_file_backup_support,
     inspect_backup_archive,
     list_server_backup_archives,
     resolve_server_backup_archive,
@@ -83,6 +84,7 @@ async def trigger_backup(
     _admin: User = Depends(require_admin),
 ) -> dict:
     """Immediately create a backup using current GlobalSettings (admin only)."""
+    require_file_backup_support()
     from app.services.backup_service import run_routine_backup
 
     gs = await _get_global_settings(db)
@@ -127,6 +129,7 @@ async def restore_backup(
     When configured, the process is sent SIGTERM after the response so the
     process manager restarts it.
     """
+    require_file_backup_support()
     if not (file.filename or "").lower().endswith(".zip"):
         raise HTTPException(status_code=422, detail="File must be a .zip archive.")
 
@@ -157,6 +160,7 @@ async def restore_server_backup(
     _admin: User = Depends(require_admin),
 ):
     """Restore an exact archive selected from the configured server backup directory."""
+    require_file_backup_support()
     gs = await _get_global_settings(db)
     try:
         archive_path = resolve_server_backup_archive(gs.backup_location, payload.filename)

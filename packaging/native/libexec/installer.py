@@ -1091,7 +1091,10 @@ def database_path_from_url(database_url: str, working_directory: Path) -> Path:
                 raise InstallerError("Native upgrades require a file-backed SQLite database.")
             path = Path(raw)
             return path.resolve() if path.is_absolute() else (working_directory / path).resolve()
-    raise InstallerError("Native upgrades currently support only SQLite DATABASE_URL values.")
+    raise InstallerError(
+        "The native install supports SQLite only. To use PostgreSQL, run LicenseTrack as a container "
+        "(see the deployment guide)."
+    )
 
 
 def sqlite_snapshot(source: Path, destination: Path) -> None:

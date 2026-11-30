@@ -47,8 +47,22 @@ REQUIRED_RESTORE_TABLES = {
 }
 
 
+class FileBackupUnavailableError(RuntimeError):
+    """In-app backup and restore copy the SQLite database file; other databases have no such file."""
+
+
+def require_file_backup_support() -> None:
+    """Raise unless the configured database is a SQLite file this module can copy."""
+    if not app_settings.DATABASE_URL.startswith("sqlite"):
+        raise FileBackupUnavailableError(
+            "This action copies the SQLite database file and is not available on PostgreSQL. "
+            "Back up and restore the database with PostgreSQL's own tools."
+        )
+
+
 def get_db_path() -> Path:
     """Resolve the SQLite database file path from the DATABASE_URL env var."""
+    require_file_backup_support()
     db_url = app_settings.DATABASE_URL
     raw = db_url.replace("sqlite+aiosqlite:///", "").replace("sqlite:///", "")
     return Path(raw).resolve()
