@@ -98,3 +98,19 @@ def test_upgrade_command_exits_one_on_failure(monkeypatch):
 
     monkeypatch.setattr(upgrade_command, "upgrade_schema", failing)
     assert upgrade_command.main() == 1
+
+
+def test_old_postgresql_is_refused():
+    with pytest.raises(schema_upgrade.UnsupportedDatabaseError, match="16"):
+        schema_upgrade.require_supported_postgresql(150004)
+    schema_upgrade.require_supported_postgresql(160000)
+
+
+def test_postgresql_upgrade_takes_no_file_snapshot(monkeypatch):
+    calls: list[str] = []
+    monkeypatch.setattr(settings, "DATABASE_URL", "postgresql+psycopg://u:p@db/licensetrack")
+    monkeypatch.setattr(schema_upgrade, "create_pre_migration_snapshot", lambda: calls.append("snapshot"))
+    monkeypatch.setattr(schema_upgrade, "_upgrade_postgresql", lambda: calls.append("postgresql"))
+
+    assert schema_upgrade.upgrade_schema() is None
+    assert calls == ["postgresql"]
