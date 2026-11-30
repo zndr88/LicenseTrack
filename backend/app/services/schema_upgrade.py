@@ -65,9 +65,12 @@ def _upgrade_postgresql() -> None:
                 lock_connection.rollback()  # end the read transaction; the session lock stays
                 if not tables:
                     logger.warning("Empty PostgreSQL database: creating the LicenseTrack schema.")
+                    # One transaction: a failure leaves the database empty, never
+                    # with tables but no schema version.
                     with engine.begin() as connection:
                         Base.metadata.create_all(connection)
-                    alembic_command.stamp(alembic_config(), "head")
+                        script = ScriptDirectory.from_config(alembic_config())
+                        MigrationContext.configure(connection).stamp(script, "head")
                 elif "alembic_version" not in tables:
                     raise UnknownDatabaseStateError(
                         "The PostgreSQL database has tables but no LicenseTrack schema version. "

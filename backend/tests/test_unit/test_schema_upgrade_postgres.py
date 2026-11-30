@@ -78,3 +78,13 @@ async def test_schema_is_current_on_a_new_database(postgres):
         assert await schema_upgrade.schema_is_current(engine) is True
     finally:
         await engine.dispose()
+
+
+def test_a_failed_build_leaves_the_database_empty(postgres, monkeypatch):
+    def failing_stamp(self, script, revision):
+        raise RuntimeError("stamp failed")
+
+    monkeypatch.setattr("alembic.runtime.migration.MigrationContext.stamp", failing_stamp)
+    with pytest.raises(RuntimeError, match="stamp failed"):
+        schema_upgrade.upgrade_schema()
+    assert inspect(postgres).get_table_names() == []
