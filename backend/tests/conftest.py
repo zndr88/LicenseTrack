@@ -10,7 +10,7 @@ import bcrypt
 from httpx import AsyncClient, ASGITransport
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.database import Base, get_db, configure_sqlite_connections
+from app.database import Base, configure_connections, engine_options, get_db
 
 # Import all models so SQLAlchemy's mapper registry is fully populated before
 # Base.metadata.create_all is called.  MUST appear before `from app.main
@@ -34,7 +34,12 @@ from sqlalchemy import inspect as _sa_inspect
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.base import NO_VALUE
 
-_TEST_DB_URL = "sqlite+aiosqlite:///:memory:"
+from sqlalchemy import text as _sql_text
+from sqlalchemy.pool import NullPool
+
+from tests import postgres as _postgres
+
+_SQLITE_TEST_DB_URL = "sqlite+aiosqlite:///:memory:"
 
 
 def _loaded(obj, attribute):
@@ -117,16 +122,25 @@ def _reset_login_rate_limiter():
 
 @pytest.fixture
 async def db_session():
-    """Async SQLAlchemy session backed by a fresh in-memory SQLite database.
+    """Async SQLAlchemy session on a database that is empty for this test.
 
-    Tables are created before the test and dropped after, giving each test
-    function complete isolation from every other test.
+    Default: a fresh in-memory SQLite database. With TEST_DATABASE_URL set to a
+    PostgreSQL URL: that database, with the schema built once per run and every
+    table emptied (ids restarting at 1) before the test.
     """
-    engine = create_async_engine(_TEST_DB_URL, echo=False)
-    configure_sqlite_connections(engine.sync_engine)
-
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    if _postgres.IS_POSTGRES:
+        _postgres.ensure_schema(Base.metadata)
+        engine = create_async_engine(
+            _postgres.POSTGRES_URL, echo=False, poolclass=NullPool, **_postgres_engine_options()
+        )
+        configure_connections(engine.sync_engine)
+        async with engine.begin() as conn:
+            await conn.execute(_sql_text(_postgres.truncate_statement(Base.metadata)))
+    else:
+        engine = create_async_engine(_SQLITE_TEST_DB_URL, echo=False)
+        configure_connections(engine.sync_engine)
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
 
     session_factory = async_sessionmaker(
         bind=engine,
@@ -136,11 +150,17 @@ async def db_session():
     async with session_factory() as session:
         yield session
 
-    # The database lives only in this per-test engine's connection pool, so
-    # disposing the engine discards every table with it. An explicit drop_all is
-    # redundant here (and previously needed a FK-off dance to avoid tripping the
-    # self-referential maintenance CHECK constraint during table ordering).
+    # On SQLite the database lives only in this per-test engine's connection
+    # pool, so disposing the engine discards every table with it.
     await engine.dispose()
+
+
+def _postgres_engine_options() -> dict:
+    # The application's own settings for a server database, minus the pool
+    # check: the test engine opens a new connection every time.
+    options = engine_options(_postgres.POSTGRES_URL)
+    options.pop("pool_pre_ping", None)
+    return options
 
 
 @pytest.fixture

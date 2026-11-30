@@ -1,7 +1,7 @@
-"""Helpers for tests that need a real PostgreSQL database.
+"""Helpers for running tests against a real PostgreSQL database.
 
-Set TEST_DATABASE_URL=postgresql+psycopg://user:password@host:port/database
-to run them. The database is wiped by these tests: never point it at real data.
+Set TEST_DATABASE_URL=postgresql+psycopg://user:password@host:port/database.
+The database is wiped by the test run: never point it at real data.
 """
 
 import os
@@ -15,11 +15,35 @@ IS_POSTGRES = POSTGRES_URL.startswith("postgresql")
 
 requires_postgres = pytest.mark.skipif(not IS_POSTGRES, reason="TEST_DATABASE_URL is not a PostgreSQL URL")
 
+_schema_ready = False
+
 
 def empty_postgres_database():
     """Drop everything in the test database and return a sync engine for it."""
+    global _schema_ready
+    _schema_ready = False
     engine = create_engine(POSTGRES_URL, poolclass=NullPool)
     with engine.begin() as connection:
         connection.execute(text("DROP SCHEMA public CASCADE"))
         connection.execute(text("CREATE SCHEMA public"))
     return engine
+
+
+def ensure_schema(metadata) -> None:
+    """Build the schema from the models once per run (or again after a test wiped it)."""
+    global _schema_ready
+    if _schema_ready:
+        return
+    engine = empty_postgres_database()
+    try:
+        with engine.begin() as connection:
+            metadata.create_all(connection)
+    finally:
+        engine.dispose()
+    _schema_ready = True
+
+
+def truncate_statement(metadata) -> str:
+    """One statement that empties every table and restarts id numbering at 1."""
+    tables = ", ".join(f'"{table.name}"' for table in metadata.sorted_tables)
+    return f"TRUNCATE {tables} RESTART IDENTITY CASCADE"
