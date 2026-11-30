@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app import upgrade as upgrade_command
@@ -114,3 +115,8 @@ def test_postgresql_upgrade_takes_no_file_snapshot(monkeypatch):
 
     assert schema_upgrade.upgrade_schema() is None
     assert calls == ["postgresql"]
+
+
+def test_postgresql_baseline_is_a_real_revision():
+    script = ScriptDirectory.from_config(schema_upgrade.alembic_config())
+    assert script.get_revision(schema_upgrade.POSTGRESQL_BASELINE_REVISION) is not None

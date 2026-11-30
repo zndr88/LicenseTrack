@@ -3986,6 +3986,9 @@ async def test_batch_convert_maintenance_renewal_with_retired_parent_raises(
     assert "retired" in resp.json()["detail"]
 
 
+# Plants a reference to a record that does not exist, which only a SQLite
+# database from before foreign keys were enforced can hold.
+@pytest.mark.sqlite_only
 async def test_convert_maintenance_renewal_with_missing_parent_raises(
     db_session,
     test_app,
@@ -4358,6 +4361,9 @@ async def test_convert_order_with_bulk_items_creates_one_license_per_item(test_a
         _assert_license_fields(stored_license, expected)
 
 
+# Plants a reference to a record that does not exist, which only a SQLite
+# database from before foreign keys were enforced can hold.
+@pytest.mark.sqlite_only
 async def test_convert_renewal_item_with_missing_predecessor_returns_404(
     db_session, test_app, auth_headers
 ):
@@ -4394,6 +4400,9 @@ async def test_convert_renewal_item_with_missing_predecessor_returns_404(
     assert "999999" in resp.json()["detail"]
 
 
+# Plants a reference to a record that does not exist, which only a SQLite
+# database from before foreign keys were enforced can hold.
+@pytest.mark.sqlite_only
 async def test_batch_convert_renewal_item_with_missing_predecessor_returns_404(
     db_session, test_app, auth_headers
 ):
@@ -4510,22 +4519,16 @@ async def test_concurrent_conversion_only_one_succeeds(test_app, auth_headers, d
 
 
 async def test_concurrent_single_and_batch_conversion_only_one_succeeds(
-    tmp_path,
+    separate_connections,
 ):
     from httpx import ASGITransport, AsyncClient
-    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-    from app.database import Base, configure_sqlite_connections, get_db
+    from app.database import get_db
     from app.main import app
     from app.models.user import User
     from app.services.human_session_service import issue_session_token
 
-    database_path = tmp_path / "cross-endpoint-conversion.sqlite"
-    engine = create_async_engine(f"sqlite+aiosqlite:///{database_path.as_posix()}")
-    configure_sqlite_connections(engine.sync_engine)
-    session_factory = async_sessionmaker(bind=engine, expire_on_commit=False)
-    async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all)
+    session_factory = separate_connections
     async with session_factory() as session:
         user = User(
             username="concurrent-admin",
@@ -4587,7 +4590,6 @@ async def test_concurrent_single_and_batch_conversion_only_one_succeeds(
             assert len(licenses) == 1
     finally:
         app.dependency_overrides.pop(get_db, None)
-        await engine.dispose()
 
 
 async def test_pending_order_update_contact_applies_to_open_lines(test_app, auth_headers):

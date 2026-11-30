@@ -20,6 +20,7 @@ def postgres(monkeypatch):
     engine = empty_postgres_database()
     yield engine
     engine.dispose()
+    empty_postgres_database().dispose()  # leave nothing for the shared fixture to trip over
 
 
 def _revision(engine):

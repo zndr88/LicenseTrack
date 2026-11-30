@@ -25,6 +25,11 @@ logger = logging.getLogger(__name__)
 MINIMUM_POSTGRESQL = 160000  # server_version_num of PostgreSQL 16.0
 # Any fixed number works; every LicenseTrack copy must use the same one.
 UPGRADE_LOCK_KEY = 5494_1300
+# The newest migration that existed when PostgreSQL support was added. A new
+# PostgreSQL database is built from the models, so this migration and older
+# ones never run on PostgreSQL. Every migration after it must run on SQLite
+# and PostgreSQL (tests/test_unit/test_postgres_schema.py). Never change this.
+POSTGRESQL_BASELINE_REVISION = "b4d81f6a03c7"
 
 
 class UnsupportedDatabaseError(RuntimeError):

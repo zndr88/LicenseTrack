@@ -65,7 +65,7 @@ async def test_raw_delete_license_with_documents_raises_integrity_error(db_sessi
     await db_session.execute(
         text(
             "INSERT INTO documents (license_id, filename, original_filename, file_size, mime_type, category)"
-            " VALUES (:lid, 'f.pdf', 'f.pdf', 100, 'application/pdf', 'license')"
+            " VALUES (:lid, 'f.pdf', 'f.pdf', 100, 'application/pdf', 'invoice')"
         ),
         {"lid": lic.id},
     )
