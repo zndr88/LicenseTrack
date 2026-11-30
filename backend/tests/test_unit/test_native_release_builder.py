@@ -43,6 +43,8 @@ def _fake_repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[P
     (root / "backend" / "plugins" / "local-package.zip").write_bytes(b"local plugin")
     for name in ("install.sh", "upgrade.sh", "LICENSE", "THIRD_PARTY_NOTICES.md"):
         (root / name).write_text(name, encoding="utf-8")
+    (root / "third-party-licenses").mkdir()
+    (root / "third-party-licenses" / "LGPL-3.0.txt").write_text("license text", encoding="utf-8")
 
     frontend = root / "frontend" / "dist"
     frontend.mkdir(parents=True)
@@ -162,6 +164,9 @@ def test_assemble_writes_v2_manifest_and_nested_wheelhouses(
         relative = f"wheelhouse/{abi}/alpha-1.0-py3-none-any.whl"
         assert (bundle / relative).is_file()
         assert manifest["files"][relative] == builder.sha256(bundle / relative)
+    license_text = "third-party-licenses/LGPL-3.0.txt"
+    assert (bundle / license_text).is_file()
+    assert manifest["files"][license_text] == builder.sha256(bundle / license_text)
     assert not (bundle / "payload" / "backend" / "requirements.txt").exists()
     assert not (bundle / "payload" / "backend" / "tests").exists()
     for local_artifact in (
@@ -202,3 +207,10 @@ def test_archive_names_remain_operator_facing_and_stable(
         "licensetrack-native-1.1.0-test-linux-x86_64.tar.gz",
         "licensetrack-native-1.1.0-test-linux-x86_64.zip",
     ]
+
+
+def test_license_texts_named_in_the_notices_exist():
+    notices = (builder.ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+    for name in ("LGPL-3.0.txt", "GPL-3.0.txt"):
+        assert f"{builder.THIRD_PARTY_LICENSES_DIRECTORY}/{name}" in notices
+        assert (builder.ROOT / builder.THIRD_PARTY_LICENSES_DIRECTORY / name).stat().st_size > 5000

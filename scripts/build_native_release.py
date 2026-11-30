@@ -40,6 +40,7 @@ IGNORED_NAMES = {
 }
 BACKEND_RELEASE_DIRECTORIES = ("alembic", "app")
 BACKEND_RELEASE_FILES = ("alembic.ini", "requirements-runtime.txt")
+THIRD_PARTY_LICENSES_DIRECTORY = "third-party-licenses"
 
 
 def run(command: list[str], *, cwd: Path | None = None) -> None:
@@ -231,6 +232,8 @@ def assemble(
 
     for name in ("install.sh", "upgrade.sh", "LICENSE", "THIRD_PARTY_NOTICES.md"):
         shutil.copy2(ROOT / name, bundle / name)
+    # License texts that third-party components require to travel with them.
+    shutil.copytree(ROOT / THIRD_PARTY_LICENSES_DIRECTORY, bundle / THIRD_PARTY_LICENSES_DIRECTORY)
     shutil.copytree(ROOT / "packaging" / "native", bundle / "packaging" / "native", ignore=ignore)
 
     backend_source = ROOT / "backend"
