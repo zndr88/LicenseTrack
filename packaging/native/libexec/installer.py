@@ -742,6 +742,9 @@ def stage_release(source_root: Path, paths: InstallPaths, version: str) -> Path:
             notice_path = source_root / notice
             if notice_path.exists():
                 shutil.copy2(notice_path, stage / notice)
+        license_texts = source_root / "third-party-licenses"
+        if license_texts.is_dir():
+            shutil.copytree(license_texts, stage / "third-party-licenses")
 
         requirements = backend_destination / "requirements-runtime.txt"
         if not requirements.exists():

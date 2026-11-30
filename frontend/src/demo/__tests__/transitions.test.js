@@ -324,7 +324,6 @@ describe("renewal golden path transitions", () => {
       invoiceNumber: "",
       contractNumber: "",
       unitPrice: "",
-      totalPoPrice: "",
       conversionType: "direct_freeware",
     });
     expect(store.pendingOrders).toHaveLength(1);

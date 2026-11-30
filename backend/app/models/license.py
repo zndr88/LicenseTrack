@@ -97,6 +97,8 @@ class License(Base):
     quantity_per_unit: Mapped[str] = mapped_column(String(100), nullable=False, default="1")
     sku_code: Mapped[str] = mapped_column(String(100), nullable=False, default="")
     unit_price: Mapped[str] = mapped_column(String(50), nullable=False, default="")
+    # Retired stored Line Total. No longer part of the API and never read or
+    # written; the column stays until a database upgrade drops it.
     total_po_price: Mapped[str] = mapped_column(String(50), nullable=False, default="")
     po_total_override: Mapped[str | None] = mapped_column(String(50), nullable=True, default=None)
     currency: Mapped[str] = mapped_column(String(10), nullable=False, default="EUR")

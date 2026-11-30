@@ -101,7 +101,6 @@ ALLOWED_PATCH_FIELDS: dict[str, str] = {
     "quantityPerUnit": "quantity_per_unit",
     "skuCode": "sku_code",
     "unitPrice": "unit_price",
-    "totalPoPrice": "total_po_price",
     "currency": "currency",
     "startDate": "start_date",
     "endDate": "end_date",
@@ -122,14 +121,13 @@ ALLOWED_PATCH_FIELDS: dict[str, str] = {
 DATE_PATCH_FIELDS = {"startDate", "endDate", "noticeDate"}
 DATETIME_PATCH_FIELDS = {"requestDate", "purchaseDate"}
 EMAIL_PATCH_FIELDS = {"contactEmail", "budgetOwnerEmail"}
-NUMERIC_PATCH_FIELDS = {"quantity", "quantityPerUnit", "unitPrice", "totalPoPrice"}
+NUMERIC_PATCH_FIELDS = {"quantity", "quantityPerUnit", "unitPrice"}
 REQUIRED_PATCH_FIELDS = {"publisherName", "softwareDescription", "licenseType", "licenseMetric", "currency"}
 BLANKABLE_STRING_PATCH_FIELDS = {
     "quantity",
     "quantityPerUnit",
     "skuCode",
     "unitPrice",
-    "totalPoPrice",
     "contractNumber",
     "poNumber",
     "procurementReference",
@@ -295,7 +293,6 @@ def normalise_license_type_fields(data: dict) -> None:
     license_type = data.get("license_type")
     if license_type == LicenseType.freeware:
         data["unit_price"] = ""
-        data["total_po_price"] = ""
     if is_non_expiring_license_type(license_type):
         data["end_date"] = None
     normalise_type_opt_in_fields(data)
@@ -321,7 +318,6 @@ def sync_support_defaults_on_license(license_obj: License) -> None:
         "end_date": license_obj.end_date,
         "quantity": license_obj.quantity,
         "unit_price": license_obj.unit_price,
-        "total_po_price": license_obj.total_po_price,
         "maintenance_start_date": license_obj.maintenance_start_date,
         "maintenance_end_date": license_obj.maintenance_end_date,
         "maintenance_pricing_basis": license_obj.maintenance_pricing_basis,
@@ -505,13 +501,12 @@ async def apply_license_update(
     type_normalization_data = {
         "license_type": update_data.get("license_type", license_obj.license_type),
         "unit_price": update_data.get("unit_price", license_obj.unit_price),
-        "total_po_price": update_data.get("total_po_price", license_obj.total_po_price),
         "end_date": update_data.get("end_date", license_obj.end_date),
         "is_renewable": update_data.get("is_renewable", license_obj.is_renewable),
         "type_description": update_data.get("type_description", license_obj.type_description),
     }
     normalise_license_type_fields(type_normalization_data)
-    for field in ("unit_price", "total_po_price", "end_date", "is_renewable", "type_description"):
+    for field in ("unit_price", "end_date", "is_renewable", "type_description"):
         if type_normalization_data[field] != getattr(license_obj, field) or field in update_data:
             update_data[field] = type_normalization_data[field]
     # Existing Other rows without a description stay valid until the type or
@@ -1114,14 +1109,12 @@ def apply_license_type_patch(license_obj: License, value: str | None) -> None:
     type_data = {
         "license_type": new_type,
         "unit_price": license_obj.unit_price,
-        "total_po_price": license_obj.total_po_price,
         "end_date": license_obj.end_date,
         "is_renewable": license_obj.is_renewable,
         "type_description": license_obj.type_description,
     }
     normalise_license_type_fields(type_data)
     license_obj.unit_price = type_data["unit_price"]
-    license_obj.total_po_price = type_data["total_po_price"]
     license_obj.end_date = type_data["end_date"]
     license_obj.is_renewable = type_data["is_renewable"]
     license_obj.type_description = type_data["type_description"]

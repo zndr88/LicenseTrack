@@ -112,17 +112,17 @@ function buildDemoReportCsv(query) {
 // keys match 1:1 with the demo store's field names).
 const FIELD_PATCH_ALLOWED = new Set([
   "publisherName", "softwareDescription", "licenseType", "licenseMetric", "portalUrl",
-  "quantity", "quantityPerUnit", "skuCode", "unitPrice", "totalPoPrice", "currency", "startDate",
+  "quantity", "quantityPerUnit", "skuCode", "unitPrice", "currency", "startDate",
   "endDate", "noticeDate", "requestDate", "purchaseDate", "contractNumber", "poNumber",
   "procurementReference", "invoiceNumber", "contactEmail", "supplier", "costCentre",
   "budgetOwnerEmail", "notes", "maintenanceCoverage",
 ]);
 const DATE_PATCH_FIELDS = new Set(["startDate", "endDate", "noticeDate"]);
 const EMAIL_PATCH_FIELDS = new Set(["contactEmail", "budgetOwnerEmail"]);
-const NUMERIC_PATCH_FIELDS = new Set(["quantity", "quantityPerUnit", "unitPrice", "totalPoPrice"]);
+const NUMERIC_PATCH_FIELDS = new Set(["quantity", "quantityPerUnit", "unitPrice"]);
 const REQUIRED_PATCH_FIELDS = new Set(["publisherName", "softwareDescription", "licenseType", "licenseMetric", "currency"]);
 const BLANKABLE_STRING_PATCH_FIELDS = new Set([
-  "quantity", "quantityPerUnit", "skuCode", "unitPrice", "totalPoPrice", "contractNumber", "poNumber",
+  "quantity", "quantityPerUnit", "skuCode", "unitPrice", "contractNumber", "poNumber",
   "procurementReference", "invoiceNumber", "contactEmail", "supplier", "costCentre", "budgetOwnerEmail",
 ]);
 const MAINTENANCE_COVERAGE_VALUES = new Set(["included", "separately_tracked", "not_applicable", "unknown"]);
@@ -1404,13 +1404,12 @@ export const routes = [
       const typeData = {
         licenseType: updateData.licenseType ?? license.licenseType,
         unitPrice: "unitPrice" in updateData ? updateData.unitPrice : license.unitPrice,
-        totalPoPrice: "totalPoPrice" in updateData ? updateData.totalPoPrice : license.totalPoPrice,
         endDate: "endDate" in updateData ? updateData.endDate : license.endDate,
         isRenewable: "isRenewable" in updateData ? updateData.isRenewable : license.isRenewable,
         typeDescription: "typeDescription" in updateData ? updateData.typeDescription : license.typeDescription,
       };
       normaliseLicenseTypeFields(typeData);
-      for (const field of ["unitPrice", "totalPoPrice", "endDate", "isRenewable", "typeDescription"]) {
+      for (const field of ["unitPrice", "endDate", "isRenewable", "typeDescription"]) {
         if (typeData[field] !== license[field] || field in updateData) updateData[field] = typeData[field];
       }
       if (typeData.licenseType !== license.licenseType || "typeDescription" in (body ?? {})) {

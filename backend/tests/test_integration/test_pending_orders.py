@@ -57,7 +57,6 @@ async def _create_parent_with_maintenance(client, headers) -> tuple[dict, dict]:
         softwareDescription="Acme Server",
         startDate="2025-01-01",
         endDate=None,
-        totalPoPrice="12000",
     )
     maintenance = await _create_license(
         client,
@@ -69,7 +68,6 @@ async def _create_parent_with_maintenance(client, headers) -> tuple[dict, dict]:
         startDate="2025-01-01",
         endDate="2025-12-31",
         unitPrice="2500",
-        totalPoPrice="2500",
     )
     return parent, maintenance
 
@@ -279,7 +277,7 @@ async def test_freeware_sourcing_item_converts_directly_to_registry(test_app, au
     assert license_obj["invoiceNumber"] == ""
     assert license_obj["contractNumber"] == ""
     assert license_obj["unitPrice"] == ""
-    assert license_obj["totalPoPrice"] == ""
+    assert "totalPoPrice" not in license_obj
     assert license_obj["conversionType"] == "direct_freeware"
 
     history_resp = await test_app.get("/api/sourcing/requests/history", headers=auth_headers)
@@ -966,7 +964,6 @@ def _single_convert_form(**overrides) -> dict:
         "licenseMetric": "per_user",
         "quantity": "1",
         "unitPrice": "1",
-        "totalPoPrice": "1",
         "currency": "EUR",
         "startDate": "2026-01-01",
         "endDate": "2026-12-31",
@@ -986,7 +983,6 @@ def _batch_convert_item(sourcing_item_id: int, **overrides) -> dict:
         "licenseMetric": "per_user",
         "quantity": "4",
         "unitPrice": "25",
-        "totalPoPrice": "100",
         "currency": "EUR",
         "startDate": "2026-01-01",
         "endDate": "2026-12-31",
@@ -1113,7 +1109,6 @@ async def test_convert_pending_order_can_create_maintenance_for_existing_parent(
                     quantity="2",
                     unitPrice="250",
                     endDate="2027-12-31",
-                    totalPoPrice="999",
                 )
             )
         },
@@ -1151,7 +1146,7 @@ async def test_batch_convert_all_new_purchase_items(test_app, auth_headers):
         f"/api/pending-orders/{po['id']}/convert-all",
         json=[
             _batch_convert_item(first["id"], softwareDescription="Batch App One"),
-            _batch_convert_item(second["id"], softwareDescription="Batch App Two", totalPoPrice="200"),
+            _batch_convert_item(second["id"], softwareDescription="Batch App Two"),
         ],
         headers=auth_headers,
     )
@@ -1342,14 +1337,12 @@ async def test_batch_convert_links_new_maintenance_to_same_purchase_perpetual(
                 quantity="2",
                 unitPrice="100",
                 endDate="2027-12-31",
-                totalPoPrice="999",
             ),
             _batch_convert_item(
                 parent_item["id"],
                 softwareDescription="Perpetual Product",
                 licenseType="perpetual",
                 endDate=None,
-                totalPoPrice="1000",
             ),
         ],
         headers=auth_headers,
@@ -3038,7 +3031,6 @@ async def test_single_saas_renewal_persists_confirmed_conversion_values(test_app
         licenseMetric="enterprise",
         quantity="41",
         unitPrice="410",
-        totalPoPrice="16810",
         currency="EUR",
         startDate="2025-01-01",
         endDate="2025-12-31",
@@ -3086,7 +3078,6 @@ async def test_single_saas_renewal_persists_confirmed_conversion_values(test_app
         "quantity": "61",
         "skuCode": "CONFIRMED-SKU",
         "unitPrice": "610.25",
-        "totalPoPrice": "37225.25",
         "currency": "GBP",
         "startDate": "2027-02-03",
         "endDate": "2028-02-02",
@@ -3132,7 +3123,6 @@ async def test_single_saas_renewal_uses_line_and_predecessor_fallbacks_when_omit
         quantity="71",
         skuCode="FALLBACK-SKU",
         unitPrice="710",
-        totalPoPrice="50410",
         currency="EUR",
         startDate="2025-01-01",
         endDate="2025-12-31",
@@ -3192,7 +3182,6 @@ async def test_single_saas_renewal_uses_line_and_predecessor_fallbacks_when_omit
         "quantity": "72",
         "skuCode": "FALLBACK-SKU",
         "unitPrice": "720.50",
-        "totalPoPrice": "",
         "currency": "USD",
         "startDate": "2027-03-04",
         "endDate": "2028-03-03",
@@ -3226,7 +3215,6 @@ async def test_batch_subscription_renewal_persists_confirmed_conversion_values(
         licenseMetric="per_device",
         quantity="81",
         unitPrice="810",
-        totalPoPrice="65610",
         currency="EUR",
         startDate="2025-01-01",
         endDate="2025-12-31",
@@ -3258,7 +3246,6 @@ async def test_batch_subscription_renewal_persists_confirmed_conversion_values(
         licenseMetric="site",
         quantity="83",
         unitPrice="830.75",
-        totalPoPrice="68952.25",
         currency="GBP",
         startDate="2027-04-05",
         endDate="2028-04-04",
@@ -3322,7 +3309,6 @@ async def test_convert_po_with_maintenance_renewal_succeeds(db_session, test_app
                     licenseMetric="site",
                     quantity="2",
                     unitPrice="1800.50",
-                    totalPoPrice="3601.00",
                     currency="USD",
                     startDate=successor_start.isoformat(),
                     endDate=successor_end.isoformat(),
@@ -3349,7 +3335,6 @@ async def test_convert_po_with_maintenance_renewal_succeeds(db_session, test_app
         {
             "quantity": "2",
             "unitPrice": "1800.50",
-            "totalPoPrice": "3601.00",
             "currency": "USD",
             "startDate": successor_start.isoformat(),
             "endDate": successor_end.isoformat(),
@@ -3364,7 +3349,6 @@ async def test_convert_po_with_maintenance_renewal_succeeds(db_session, test_app
         {
             "quantity": "2",
             "unitPrice": "1800.50",
-            "totalPoPrice": "3601.00",
             "currency": "USD",
             "startDate": successor_start.isoformat(),
             "endDate": successor_end.isoformat(),
@@ -3390,7 +3374,6 @@ async def test_convert_po_with_maintenance_renewal_succeeds(db_session, test_app
     assert successor_link.scalar_one_or_none() is not None
     assert parent_after["maintenanceEndDate"] == predecessor_end.isoformat()
     assert parent_after["maintenanceCost"] == "2500"
-    assert new_license["totalPoPrice"] == "3601.00"
     assert parent_after["lifecycleStatus"] == parent_before["lifecycleStatus"]
 
     assert await hand_over_due_maintenance(db_session, today=predecessor_end) == 0
@@ -3419,7 +3402,6 @@ async def test_batch_convert_with_maintenance_renewal_succeeds(db_session, test_
                 "softwareDescription": "Batch Maintenance Renewal",
                 "quantity": "10",
                 "unitPrice": "470",
-                "totalPoPrice": "4700",
                 "currency": "EUR",
                 "startDate": "2026-01-01",
                 "endDate": "2026-12-31",
@@ -3438,7 +3420,6 @@ async def test_batch_convert_with_maintenance_renewal_succeeds(db_session, test_
     successor_detail = await _get_license(test_app, auth_headers, new_license["id"])
     assert successor_detail["maintenanceParentIds"] == [parent["id"]]
     assert new_license["renewedFromId"] == maintenance["id"]
-    assert new_license["totalPoPrice"] == "4700"
 
     old_maintenance = await _get_license(test_app, auth_headers, maintenance["id"])
     assert old_maintenance["lifecycleStatus"] == "renewed"
@@ -3470,7 +3451,6 @@ async def test_convert_subscription_renewal_unaffected(test_app, auth_headers):
         maintenanceStartDate="2025-01-01",
         maintenanceEndDate="2025-12-31",
         unitPrice="100",
-        totalPoPrice="1000",
     )
     sourcing_item = await _initiate_renewal(test_app, auth_headers, subscription["id"])
     assert sourcing_item["maintenanceCoverage"] == "included"
@@ -3494,7 +3474,6 @@ async def test_convert_subscription_renewal_unaffected(test_app, auth_headers):
             maintenanceCoverage="included",
             quantity="20",
             unitPrice="100",
-            totalPoPrice="2000",
             startDate="2026-04-01",
             endDate="2027-03-31",
         ))},
@@ -3559,7 +3538,6 @@ async def test_coterm_successor_can_be_renewed_as_next_generation(test_app, auth
                     softwareDescription="Confirmed Coterm App",
                     quantity="91",
                     unitPrice="910.25",
-                    totalPoPrice="82832.75",
                     currency="GBP",
                     startDate=successor_start.isoformat(),
                     endDate=successor_end.isoformat(),
@@ -3598,7 +3576,6 @@ async def test_coterm_successor_can_be_renewed_as_next_generation(test_app, auth
             "softwareDescription": "Confirmed Coterm App",
             "quantity": "91",
             "unitPrice": "910.25",
-            "totalPoPrice": "82832.75",
             "currency": "GBP",
             "startDate": successor_start.isoformat(),
             "endDate": successor_end.isoformat(),
@@ -3814,7 +3791,6 @@ async def test_coterm_renewal_of_maintenance_updates_parent_active_maintenance(
         softwareDescription="Acme Server",
         startDate="2020-01-01",
         endDate=None,
-        totalPoPrice="12000",
     )
     maintenance_a = await _create_license(
         test_app,
@@ -3826,7 +3802,6 @@ async def test_coterm_renewal_of_maintenance_updates_parent_active_maintenance(
         startDate="2024-01-01",
         endDate="2024-12-31",
         unitPrice="2000",
-        totalPoPrice="2000",
     )
     maintenance_b = await _create_license(
         test_app,
@@ -3838,7 +3813,6 @@ async def test_coterm_renewal_of_maintenance_updates_parent_active_maintenance(
         startDate="2025-01-01",
         endDate="2025-12-31",
         unitPrice="2200",
-        totalPoPrice="2200",
     )
     parent_before = await _get_license(test_app, auth_headers, parent["id"])
 
@@ -3872,7 +3846,6 @@ async def test_coterm_renewal_of_maintenance_updates_parent_active_maintenance(
             startDate="2026-01-01",
             endDate="2026-12-31",
             unitPrice="2500",
-            totalPoPrice="2500",
         ))},
         headers=auth_headers,
     )
@@ -3903,7 +3876,6 @@ async def test_coterm_renewal_of_maintenance_updates_parent_active_maintenance(
     assert successor_link.scalar_one_or_none() is not None
     assert parent_after["maintenanceEndDate"] == successor["endDate"]
     assert parent_after["maintenanceCost"] == "2500"
-    assert successor["totalPoPrice"] == "2500"
     assert parent_after["lifecycleStatus"] == parent_before["lifecycleStatus"]
 
 
@@ -4125,7 +4097,6 @@ async def test_batch_convert_legacy_unlinked_maintenance_renewal_preserves_excep
                 "softwareDescription": "Renewed Legacy Maintenance",
                 "quantity": "2",
                 "unitPrice": "20",
-                "totalPoPrice": "40",
                 "currency": "EUR",
                 "startDate": date.today().isoformat(),
                 "endDate": (date.today() + timedelta(days=365)).isoformat(),
@@ -4493,7 +4464,6 @@ async def test_batch_convert_oem_license_with_maintenance_links_child_to_parent(
                 softwareDescription="OEM Product",
                 licenseType="oem",
                 endDate=None,
-                totalPoPrice="5000",
             ),
             _batch_convert_item(
                 maint_item["id"],
@@ -4501,7 +4471,6 @@ async def test_batch_convert_oem_license_with_maintenance_links_child_to_parent(
                 licenseType="maintenance",
                 parentSourcingItemId=oem_item["id"],
                 endDate="2027-12-31",
-                totalPoPrice="500",
             ),
         ],
         headers=auth_headers,

@@ -192,7 +192,6 @@ class PendingOrderConvertRequest(RequestModel):
     quantity_per_unit: str = "1"
     sku_code: str = ""
     unit_price: str = ""
-    total_po_price: str = ""
     currency: str = "EUR"
 
     # Dates
@@ -240,7 +239,6 @@ class PendingOrderConvertRequest(RequestModel):
         "quantity",
         "quantity_per_unit",
         "unit_price",
-        "total_po_price",
         "maintenance_quantity",
         "maintenance_unit_price",
         "maintenance_cost",
@@ -260,7 +258,6 @@ class PendingOrderConvertRequest(RequestModel):
         "quantity",
         "quantity_per_unit",
         "unit_price",
-        "total_po_price",
         "maintenance_quantity",
         "maintenance_unit_price",
         "maintenance_cost",

@@ -27,6 +27,10 @@ RUN pip install --no-cache-dir -r requirements-runtime.txt
 # Copy backend source
 COPY backend/ ./
 
+# License and third-party notices travel with the image
+COPY LICENSE THIRD_PARTY_NOTICES.md ./
+COPY third-party-licenses/ ./third-party-licenses/
+
 # Copy compiled frontend assets from stage 1
 COPY --from=frontend-build /app/frontend/dist ./frontend/dist
 
