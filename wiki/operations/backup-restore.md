@@ -4,6 +4,9 @@
 
 Database Backup and Restore lets you create point-in-time snapshots of the LicenseTrack database and restore the database if something goes wrong.
 
+!!! note "SQLite only"
+    This page applies to the default SQLite database. On PostgreSQL the in-app backup and restore are not available; back up the database with PostgreSQL's own tools. See [Using PostgreSQL](deployment.md#using-postgresql).
+
 !!! warning "Documents are not in the database backup"
     Uploaded documents are stored separately on disk and are **not** included in these database backup files. To protect attachments you must back up the document storage directory independently - see [Things to know](#things-to-know) below.
 

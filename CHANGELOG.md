@@ -17,6 +17,10 @@ contracts will be called out under a **Breaking** heading in future releases.
 
 ### Added
 
+- PostgreSQL 16 or newer as an alternative to SQLite for container deployments,
+  selected with `DATABASE_URL`. See "Using PostgreSQL" in the deployment guide.
+  In-app backup, restore and the portfolio reset remain SQLite-only; the native
+  RHEL install remains SQLite-only.
 - `python -m app.upgrade` upgrades the database as a separate step, taking the
   same pre-upgrade snapshot as startup. Set `RUN_MIGRATIONS_ON_STARTUP=false`
   to stop the app from upgrading at startup; it then refuses to start until the
