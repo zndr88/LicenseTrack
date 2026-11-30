@@ -41,3 +41,4 @@ from app.models.webhook import WebhookDelivery, WebhookEndpoint  # noqa: F401
 
 from app.models.human_session import HumanSession  # noqa: F401
 from app.models.scheduler_job_lock import SchedulerJobLock  # noqa: F401
+from app.models import reference_name_rules  # noqa: F401  (attaches the name-clash rule to table creation)

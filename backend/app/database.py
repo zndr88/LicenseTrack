@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from sqlalchemy import event
 from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -39,8 +41,60 @@ def configure_sqlite_connections(sync_engine) -> None:
         cursor.close()
 
 
-engine = create_async_engine(settings.DATABASE_URL, echo=False)
-configure_sqlite_connections(engine.sync_engine)
+def configure_postgresql_connections(sync_engine) -> None:
+    """Make PostgreSQL hand timestamps to Python the way SQLite does.
+
+    SQLite returns every stored timestamp without a time zone, and the
+    application reads them as UTC. PostgreSQL would return them with a time
+    zone, which changes comparisons in Python and adds an offset to timestamps
+    in API responses. Every PostgreSQL connection therefore returns
+    ``timestamptz`` values as UTC without a time zone. Together with
+    ``timezone=UTC`` on the session (see ``engine_options``), a value written
+    without a time zone is also stored as UTC.
+    """
+    if sync_engine.dialect.name != "postgresql":
+        return
+    from psycopg.types.datetime import TimestamptzBinaryLoader, TimestamptzLoader
+
+    def _without_zone(value):
+        # Dates outside Python's range arrive as text; leave anything unexpected alone.
+        return value.astimezone(timezone.utc).replace(tzinfo=None) if isinstance(value, datetime) else value
+
+    class _UtcTimestampLoader(TimestamptzLoader):
+        def load(self, data):
+            return _without_zone(super().load(data))
+
+    class _UtcTimestampBinaryLoader(TimestamptzBinaryLoader):
+        def load(self, data):
+            return _without_zone(super().load(data))
+
+    @event.listens_for(sync_engine, "connect")
+    def _configure(dbapi_connection, connection_record):
+        adapters = dbapi_connection.driver_connection.adapters
+        adapters.register_loader("timestamptz", _UtcTimestampLoader)
+        adapters.register_loader("timestamptz", _UtcTimestampBinaryLoader)
+
+
+def engine_options(database_url: str) -> dict:
+    """Engine settings that depend on the kind of database."""
+    if database_url.startswith("sqlite"):
+        return {}
+    return {
+        # A database server can drop idle connections (restarts, firewalls); test
+        # each pooled connection before use. A SQLite file has no such failure.
+        "pool_pre_ping": True,
+        "connect_args": {"options": "-c timezone=UTC"},
+    }
+
+
+def configure_connections(sync_engine) -> None:
+    """Apply LicenseTrack's per-connection settings for whichever database *sync_engine* uses."""
+    configure_sqlite_connections(sync_engine)
+    configure_postgresql_connections(sync_engine)
+
+
+engine = create_async_engine(settings.DATABASE_URL, echo=False, **engine_options(settings.DATABASE_URL))
+configure_connections(engine.sync_engine)
 
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,

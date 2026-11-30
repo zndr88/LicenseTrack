@@ -81,6 +81,7 @@ from app.routes import (
 from app.services import schema_upgrade
 from app.services.notification_scheduler import start_scheduler
 from app.services.restore_maintenance import restore_maintenance
+from app.services.backup_service import FileBackupUnavailableError
 from app.services.schema_upgrade import schema_is_current
 from app.version import APP_VERSION
 
@@ -210,6 +211,11 @@ async def database_operational_error_handler(request: Request, exc: OperationalE
             headers={"Retry-After": str(DATABASE_BUSY_RETRY_AFTER_SECONDS)},
         )
     return await unhandled_exception_handler(request, exc)
+
+
+@app.exception_handler(FileBackupUnavailableError)
+async def file_backup_unavailable_handler(request: Request, exc: FileBackupUnavailableError) -> JSONResponse:
+    return JSONResponse(status_code=409, content={"detail": str(exc)})
 
 
 @app.exception_handler(Exception)

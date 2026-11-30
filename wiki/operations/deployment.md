@@ -50,7 +50,7 @@ All variables are read from `.env` at container start. Restart the container aft
 | `EXPOSE_API_DOCS` | No | `false` | Exposes `/docs`, `/redoc`, and `/openapi.json`. Enable only for local development. |
 | `STRICT_REQUEST_FIELDS` | No | `false` | Reject API request fields an endpoint doesn't define (422). Default `false`: they are ignored and logged as a warning. |
 | `CORS_ORIGINS` | No | `http://localhost:8080` | Browser URL(s) allowed to call the API. Must match exactly. |
-| `DATABASE_URL` | No | `sqlite+aiosqlite:////data/licenses.db` | SQLite database connection string. Keep the database on a local disk, not a network share. |
+| `DATABASE_URL` | No | `sqlite+aiosqlite:////data/licenses.db` | Database connection string. SQLite (default; keep the file on a local disk, not a network share) or PostgreSQL 16+: `postgresql+psycopg://USER:PASSWORD@HOST:5432/DATABASE`. See [Using PostgreSQL](#using-postgresql). |
 | `RUN_MIGRATIONS_ON_STARTUP` | No | `true` | Upgrade the database schema at startup. Set `false` when upgrades run as a separate step; the app then refuses to start until the schema is current. |
 | `STORAGE_PATH` | No | `/data/storage` | Uploaded document storage path. |
 | `BACKUP_LOCATION` | No | `/data/backups` | Database backup output path. |
@@ -166,11 +166,26 @@ The named `license_lifecycle_data` volume covers `/data`, including `/data/plugi
 
 **Upgrade migration.** Installations created before signature verification are retained but marked `unverified`, disabled, and prevented from starting. Settings, version records, audit history, and suggestions are preserved. Reinstall an official signed release to restore an extension; do not reclassify a legacy package by editing the database.
 
+## Using PostgreSQL
+
+LicenseTrack runs on SQLite by default. Container deployments can use PostgreSQL 16 or newer instead. The native RHEL install supports SQLite only.
+
+1. Create an empty database and a user that owns it.
+2. Set `DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/DATABASE`. If the password contains special characters, URL-encode them (for example `@` becomes `%40`).
+3. Start LicenseTrack. On an empty database it creates its tables; on later releases it upgrades them. When several copies start at once, one upgrades and the others wait.
+
+What is different on PostgreSQL:
+
+- **Backups** are yours to run with PostgreSQL's tools (`pg_dump`, or your platform's backups). The in-app backup, the scheduled backup, restore and the portfolio reset are not available and answer with an explanation. Uploaded documents under `STORAGE_PATH` still need their own backup.
+- **Before upgrading LicenseTrack**, take a database backup. LicenseTrack does not make its own pre-upgrade copy on PostgreSQL.
+- **Older servers are refused.** LicenseTrack does not start on PostgreSQL 15 or older.
+- **Moving existing data** from SQLite to PostgreSQL is not covered here; start PostgreSQL deployments with an empty database.
+
 ## Startup behavior
 
 On startup the backend:
 
-- upgrades the database schema to the current release (after taking a pre-upgrade snapshot of a SQLite database), unless `RUN_MIGRATIONS_ON_STARTUP` is `false`; then it only checks that the schema is current and refuses to start if not;
+- creates the schema in an empty PostgreSQL database, or upgrades the database schema to the current release (after taking a pre-upgrade snapshot of a SQLite database), unless `RUN_MIGRATIONS_ON_STARTUP` is `false`; then it only checks that the schema is current and refuses to start if not;
 - validates `JWT_SECRET` and `ADMIN_PASSWORD`;
 - seeds the local break-glass `admin` user, `GlobalSettings`, and admin `UserSettings` if the database has not been seeded;
 - starts the background scheduler.

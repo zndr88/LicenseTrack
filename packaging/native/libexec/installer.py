@@ -742,6 +742,9 @@ def stage_release(source_root: Path, paths: InstallPaths, version: str) -> Path:
             notice_path = source_root / notice
             if notice_path.exists():
                 shutil.copy2(notice_path, stage / notice)
+        license_texts = source_root / "third-party-licenses"
+        if license_texts.is_dir():
+            shutil.copytree(license_texts, stage / "third-party-licenses")
 
         requirements = backend_destination / "requirements-runtime.txt"
         if not requirements.exists():
@@ -1091,7 +1094,10 @@ def database_path_from_url(database_url: str, working_directory: Path) -> Path:
                 raise InstallerError("Native upgrades require a file-backed SQLite database.")
             path = Path(raw)
             return path.resolve() if path.is_absolute() else (working_directory / path).resolve()
-    raise InstallerError("Native upgrades currently support only SQLite DATABASE_URL values.")
+    raise InstallerError(
+        "The native install supports SQLite only. To use PostgreSQL, run LicenseTrack as a container "
+        "(see the deployment guide)."
+    )
 
 
 def sqlite_snapshot(source: Path, destination: Path) -> None:
