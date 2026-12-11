@@ -523,7 +523,7 @@ export function useDetailPanelState({
 
     // Maintenance history
     maintenanceHistory, setMaintenanceHistory,
-    coverageHistory,
+    coverageHistory, setCoverageHistory,
     historyLoading,
     fetchMaintenanceHistory,
 

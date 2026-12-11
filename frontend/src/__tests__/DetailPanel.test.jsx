@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 import DetailPanel from '../components/licenses/DetailPanel.jsx'
 import { useAppNavigation } from '../hooks/useAppNavigation.js'
-import { getCoverageHistory, getLicense, getMaintenanceForParent, linkMaintenanceToParent, updateIncludedSupport, updateLicense } from '../api/licenses.js'
+import { disableMaintenance, getCoverageHistory, getLicense, getMaintenanceForParent, linkMaintenanceToParent, updateIncludedSupport, updateLicense } from '../api/licenses.js'
 
 vi.mock('../api/documents.js', () => ({
   getDocuments: vi.fn().mockResolvedValue({ data: [], error: null }),
@@ -514,6 +514,40 @@ describe('DetailPanel maintenance support details', () => {
 
     expect(screen.getByText('Maintenance Start')).toBeInTheDocument()
     expect(screen.getByText('31/12/2026')).toBeInTheDocument()
+  })
+})
+
+describe('DetailPanel disable maintenance', () => {
+  it('refreshes the coverage history after disabling maintenance', async () => {
+    const user = userEvent.setup()
+    const license = {
+      ...baseLicense,
+      licenseType: 'perpetual',
+      endDate: null,
+      hasMaintenance: true,
+      activeMaintenanceId: 11,
+      maintenanceCoverage: 'separately_tracked',
+    }
+    getMaintenanceForParent.mockResolvedValue({ data: [{ id: 11, currency: 'EUR' }], error: null })
+    getCoverageHistory
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValue({
+        data: [{ id: 1, maintenanceId: 11, startDate: '2025-01-01', endDate: '2026-12-11' }],
+        error: null,
+      })
+    disableMaintenance.mockResolvedValue({
+      data: { ...license, hasMaintenance: false, activeMaintenanceId: null },
+      error: null,
+    })
+    render(<DetailPanel {...baseProps} user={{ id: 2, role: 'editor' }} license={license} />)
+
+    await user.click(screen.getByText('Maintenance'))
+    expect(screen.queryByRole('button', { name: /coverage history/i })).not.toBeInTheDocument()
+
+    await user.click(await screen.findByRole('button', { name: /disable linked contract/i }))
+
+    await waitFor(() => expect(disableMaintenance).toHaveBeenCalledWith(1))
+    expect(await screen.findByRole('button', { name: /coverage history/i })).toBeInTheDocument()
   })
 })
 

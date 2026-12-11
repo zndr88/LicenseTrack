@@ -58,6 +58,12 @@ contracts will be called out under a **Breaking** heading in future releases.
   retry.
 - Restoring a backup no longer leaves temporary database files behind in the
   database folder.
+- Deleting a user who had marked a renewal notice as handled no longer fails
+  with a server error. The license keeps its handled date.
+- The coverage history in License Details now updates straight after
+  maintenance is disabled, instead of only after reopening the license.
+- `THIRD_PARTY_NOTICES.md` now matches the current dependencies and container
+  base images.
 
 ### Security
 
