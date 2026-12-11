@@ -203,6 +203,9 @@ async def delete_user_record(
         update(ProcurementDocument).where(ProcurementDocument.uploaded_by == user_id).values(uploaded_by=None)
     )
     await db.execute(update(License).where(License.created_by == user_id).values(created_by=None))
+    await db.execute(
+        update(License).where(License.notice_handled_by_user_id == user_id).values(notice_handled_by_user_id=None)
+    )
     await db.execute(update(SourcingRequest).where(SourcingRequest.created_by == user_id).values(created_by=None))
     await db.execute(
         update(SourcingQuoteDocument).where(SourcingQuoteDocument.uploaded_by == user_id).values(uploaded_by=None)

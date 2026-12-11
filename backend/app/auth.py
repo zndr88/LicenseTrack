@@ -1,14 +1,20 @@
 """
-auth.py - JWT utilities and password hashing.
+auth.py - password hashing and signed tokens for human sign-in.
 
-NOT wired into routes as middleware yet. Import these functions directly
-from the login route and any future protected routes.
+Used by the login, session, OIDC and user routes and by the request
+dependencies. It provides:
 
-JWT signing uses HS256 via Python stdlib (hmac + hashlib), which is
-equivalent to python-jose for symmetric signing and avoids the cffi /
-cryptography C-extension dependency in environments where it is unavailable.
-python-jose remains in requirements.txt for production use; this stdlib
-implementation is a compatible drop-in for HS256 tokens.
+- bcrypt password hashing and verification;
+- HS256-signed access tokens (``create_access_token`` / ``decode_access_token``);
+- the signed session cookie and the short-lived OIDC flow cookie.
+
+The HS256 signing is written with the standard library (``hmac`` and
+``hashlib``) on purpose. LicenseTrack only ever issues and checks its own
+tokens with one shared secret, so a full JWT library adds nothing here.
+Verification always uses HS256 and ignores the ``alg`` field of the token,
+which rules out algorithm-switching attacks, and signatures are compared in
+constant time. ``joserfc`` is used only to validate ID tokens from an external
+OIDC provider (see ``routes/auth_oidc.py``).
 """
 
 import base64

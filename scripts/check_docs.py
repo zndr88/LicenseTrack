@@ -111,8 +111,61 @@ def check_help_ownership() -> list[str]:
     return errors
 
 
+NOTICES_FILE = "THIRD_PARTY_NOTICES.md"
+REQUIREMENT_NAME = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
+
+
+def requirement_names(path: Path) -> set[str]:
+    names = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0]
+        match = REQUIREMENT_NAME.match(line)
+        if match:
+            names.add(match.group(1).lower())
+    return names
+
+
+def notice_entries(text: str) -> set[str]:
+    """Names listed in the dependency and base-image sections of the notices file.
+
+    Each list item starts with its names, separated by commas, before the first " (".
+    """
+    names: set[str] = set()
+    section = ""
+    for line in text.splitlines():
+        if line.startswith("## "):
+            section = line.lower()
+            continue
+        if not line.startswith("- ") or not ("dependencies" in section or "base images" in section):
+            continue
+        head = line[2:].split(" (", 1)[0]
+        names.update(name.strip().strip("`").lower() for name in head.split(",") if name.strip())
+    return names
+
+
+def check_third_party_notices() -> list[str]:
+    package = json.loads((ROOT / "frontend" / "package.json").read_text(encoding="utf-8"))
+    expected = {name.lower() for key in ("dependencies", "devDependencies") for name in package.get(key, {})}
+    expected |= requirement_names(ROOT / "backend" / "requirements-runtime.txt")
+    expected |= requirement_names(ROOT / "backend" / "requirements.txt")
+    for line in (ROOT / "Dockerfile").read_text(encoding="utf-8").splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[0].upper() == "FROM":
+            expected.add(parts[1].lower())
+
+    listed = notice_entries((ROOT / NOTICES_FILE).read_text(encoding="utf-8"))
+    errors = [f"{NOTICES_FILE}: missing {name}" for name in sorted(expected - listed)]
+    errors += [f"{NOTICES_FILE}: lists {name}, which is not a direct dependency or base image" for name in sorted(listed - expected)]
+    return errors
+
+
 def main() -> int:
-    errors = check_relative_links() + check_release_references() + check_help_ownership()
+    errors = (
+        check_relative_links()
+        + check_release_references()
+        + check_help_ownership()
+        + check_third_party_notices()
+    )
     if errors:
         print("Documentation checks failed:")
         for error in errors:
