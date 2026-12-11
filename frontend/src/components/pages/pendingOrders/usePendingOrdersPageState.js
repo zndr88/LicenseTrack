@@ -129,10 +129,9 @@ export function usePendingOrdersPageState({
     if (!pendingOrders.some((po) => po.id === highlightId)) return;
 
     openPendingOrder(highlightId);
-    const element = document.querySelector(`[data-po-row="${highlightId}"]`);
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
+    document
+      .querySelector(`[data-po-row="${highlightId}"]`)
+      ?.scrollIntoView?.({ behavior: "smooth", block: "center" });
 
     setHighlightedRowId(highlightId);
     const timeoutId = setTimeout(() => {
