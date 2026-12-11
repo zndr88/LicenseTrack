@@ -59,6 +59,11 @@ contracts will be called out under a **Breaking** heading in future releases.
 - Restoring a backup no longer leaves temporary database files behind in the
   database folder.
 
+### Security
+
+- Updated DOMPurify, which is part of the shipped app, and two development-only
+  packages (cross-spawn and minimatch) for published security advisories.
+
 ## [1.2.2] - 2026-11-30
 
 This maintenance release for 1.2 fixes an issue where editing one license
