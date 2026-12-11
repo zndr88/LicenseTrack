@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 import bcrypt
 from sqlalchemy import select
 
@@ -216,6 +218,36 @@ async def test_delete_user_clears_related_creator_and_uploader_references(
     assert (await db_session.get(SourcingQuoteDocument, ids["quote_document"])).uploaded_by is None
     assert await db_session.get(ApiToken, ids["api_token"]) is None
     assert await db_session.get(WebhookEndpoint, ids["webhook"]) is None
+
+
+async def test_delete_user_who_handled_a_renewal_notice(db_session, test_app, auth_headers):
+    user = _make_user("notice_handler", "password123", role=UserRole.editor)
+    db_session.add(user)
+    await db_session.flush()
+
+    handled_at = datetime(2026, 11, 2, 9, 30, tzinfo=timezone.utc)
+    license_obj = License(
+        publisher_name="Acme",
+        software_description="Handled Notice",
+        license_type=LicenseType.subscription,
+        license_metric=LicenseMetric.per_user,
+        currency="EUR",
+        notice_handled_at=handled_at,
+        notice_handled_by_user_id=user.id,
+    )
+    db_session.add(license_obj)
+    await db_session.commit()
+    user_id, license_id = user.id, license_obj.id
+
+    resp = await test_app.delete(f"/api/users/{user_id}", headers=auth_headers)
+
+    assert resp.status_code == 204, resp.text
+    db_session.expire_all()
+    assert await db_session.get(User, user_id) is None
+    refreshed = await db_session.get(License, license_id)
+    assert refreshed.notice_handled_by_user_id is None
+    assert refreshed.notice_handled_at is not None
+    assert refreshed.notice_handled_at.replace(tzinfo=timezone.utc) == handled_at
 
 
 async def test_oidc_user_reset_password_rejected(db_session, test_app, auth_headers):
