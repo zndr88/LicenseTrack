@@ -38,6 +38,11 @@ other device sessions. Browser tabs share activity, including panel scrolling,
 and protected requests coordinate with refresh. Users receive the configured
 timeout even when they cannot access administrator settings.
 
+Administrators set the timeout under **Admin Settings > General > Sign-in
+Sessions** as **Sign out after inactivity (minutes)**: 30 by default, from 5 to
+1440. The new value applies to every session straight away, so lowering it can
+sign out people who are currently signed in.
+
 ## Completeness and custom fields
 
 Admins choose which supported fields and evidence categories contribute to
