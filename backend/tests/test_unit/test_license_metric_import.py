@@ -75,7 +75,8 @@ def test_cal_wordings(wording, kind, expected):
 
 @pytest.mark.parametrize("raw", ["CAL", "MS CAL", "User/Device CAL"])
 def test_a_cal_without_one_clear_kind_is_not_guessed(raw):
-    assert _metric(raw) == ""
+    # Not guessed: an unclear CAL falls back to Other / Unknown with the text kept.
+    assert _metric(raw) == "other"
 
 
 @pytest.mark.parametrize("raw,expected", [("Per User", "per_user"), ("Per Device", "per_device")])
@@ -84,5 +85,5 @@ def test_plain_user_and_device_stay_per_user_and_per_device(raw, expected):
 
 
 def test_user_calendar_is_not_a_cal():
-    assert _metric("User calendar") == ""
+    assert _metric("User calendar") == "other"
 

@@ -57,6 +57,47 @@ parent. Reference-data review can be collapsed, and one bulk decision can be
 applied to unresolved possible duplicates before individual exceptions are
 reviewed.
 
+The counts above the table (Active, Legacy, Errors, Action required, Values
+skipped, Possible duplicates, Skipped, Legacy unlinked) are also filters. Click
+one to show only its rows; click it again, or click **Rows found**, to show all
+rows. Changing the filter clears the row selection, and select-all and
+**Skip selected** act only on the rows shown. **Errors** counts rows the
+preview cannot fix; a maintenance row that only needs a parent counts under
+**Action required** instead.
+
+## Values LicenseTrack cannot read
+
+A value LicenseTrack cannot use no longer stops its row from importing. The row
+imports without that value, and a line is added to the license's notes, for
+example:
+
+`Import 2026-12-11: skipped License Metric "node locked" (not recognised)`
+
+The preview lists the same lines under Issues, counts them under
+**Values skipped**, and asks you to acknowledge them before importing.
+
+- An unrecognised **License Type** or **License Metric** becomes Other /
+  Unknown, and the file's text becomes the Type Description or Metric
+  Description (unless the file gives one). A blank cell keeps the usual default.
+- An unreadable date, number or custom-field value is left blank.
+- An email cell with a line break is left blank, and the note does not repeat
+  its text.
+- An unreadable **End Date** leaves the license without an end date, so it does
+  not expire or alert. The preview shows **Not read** in the End Date column
+  and a warning on the row; fix the date after importing.
+- When a row updates an existing license by LT Ref, the license keeps its own
+  value. Its notes get the line after any notes from the file, and importing
+  the same file again does not add the line twice.
+
+These still stop a row: both Publisher and Description empty, an LT Ref that
+matches more than one active license, and a maintenance row without a parent
+(choose one in the preview). Checks that used to fail only after **Import**
+was pressed now show in the preview as errors: an end date before the start
+date, a type change on update, maintenance coverage the type cannot have, a
+renewal of a license that has already been renewed, and a maintenance parent
+LT Ref that does not exist (this one counts under **Action required**, so you
+can pick a parent instead).
+
 ## Field mapping and secondary contacts
 
 The native template and manual mapping include the current LicenseTrack fields,

@@ -47,9 +47,26 @@ contracts will be called out under a **Breaking** heading in future releases.
   instead of Per Core and Per CPU. It also recognises wordings such as
   "Microsoft User CAL" or "Device Client Access License", and Node Locked or
   Credits.
+- CSV import no longer stops a row for a value it cannot read. The value is
+  left out and a line in the license's notes says what was skipped; an
+  unrecognised type or metric becomes Other / Unknown with the file's text as
+  its description. When a row updates an existing license, the license keeps
+  its own value. The preview lists these as **Values skipped**, which need the
+  usual warning acknowledgement. An unreadable end date leaves the license
+  without one and is flagged in the preview.
+- Problems that CSV import used to report only after **Import** was pressed
+  (end date before start date, a type change on update, coverage the type
+  cannot have, renewing an already renewed license, a maintenance parent LT Ref
+  that does not exist) now show in the preview.
+- The counts above the CSV import preview are now filters, and select-all acts
+  on the rows shown. **Possible duplicates** counts rows instead of messages,
+  and **Errors** no longer counts maintenance rows that only need a parent.
 
 ### Fixed
 
+- A CSV row missing only its publisher or only its description imports as
+  "Unknown" again when the file also has custom-field columns. Before, such a
+  row was blocked as an error.
 - Deleting a user who had marked a renewal notice as handled no longer fails
   with a server error. The license keeps its handled date.
 - The coverage history in License Details now updates straight after

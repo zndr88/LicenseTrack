@@ -560,7 +560,8 @@ async def test_explicit_legacy_action_overrides_same_batch_inference_and_skipped
 async def test_legacy_action_does_not_clear_non_parent_validation_errors(test_app, auth_headers):
     csv_bytes = _make_csv(
         ["publisher_name", "software_description", "license_type", "end_date"],
-        [{"publisher_name": "Acme", "software_description": "Bad Legacy", "license_type": "maintenance", "end_date": "not-a-date"}],
+        # Both names empty still blocks a row; choosing "legacy unlinked" fixes only the parent.
+        [{"publisher_name": "", "software_description": "", "license_type": "maintenance", "end_date": "2020-01-01"}],
     )
     response = await test_app.post(
         "/api/import/confirm",
@@ -806,8 +807,8 @@ async def test_native_confirm_imports_existing_typed_custom_field(
         files={"file": ("invalid-native-custom.csv", invalid_csv, "text/csv")},
     )
     assert invalid_preview.status_code == 200, invalid_preview.text
-    assert invalid_preview.json()["rows"][0]["importStatus"] == "error"
-    assert any("Review Date" in error for error in invalid_preview.json()["rows"][0]["validationErrors"])
+    assert invalid_preview.json()["rows"][0]["importStatus"] == "active"
+    assert invalid_preview.json()["rows"][0]["skippedValues"] == ['skipped Review Date "tomorrow" (not a date)']
 
     csv_bytes = _make_csv(
         ["Publisher", "Description", definition["fieldKey"]],
@@ -2238,7 +2239,7 @@ async def test_execute_import_custom_field_key_is_not_double_prefixed(
     assert value_result.scalar_one().value_text == "Taylor"
 
 
-async def test_preview_mapped_flags_invalid_typed_custom_field_values(
+async def test_preview_mapped_skips_invalid_typed_custom_field_values(
     test_app,
     auth_headers,
 ):
@@ -2275,15 +2276,18 @@ async def test_preview_mapped_flags_invalid_typed_custom_field_values(
 
     assert resp.status_code == 200
     data = resp.json()
-    assert data["errorCount"] == 1
+    assert data["errorCount"] == 0
     row = data["rows"][0]
-    assert row["importStatus"] == "error"
-    assert any("Review Date" in error and "YYYY-MM-DD" in error for error in row["validationErrors"])
-    assert any("True Up Cost" in error and "Cannot parse" in error for error in row["validationErrors"])
-    assert any("Approved" in error and "true/false" in error for error in row["validationErrors"])
+    assert row["importStatus"] == "active"
+    assert row["skippedValues"] == [
+        'skipped Review Date "31/31/2026" (not a date)',
+        'skipped True Up Cost "not money" (not a number)',
+        'skipped Approved "sometimes" (not recognised)',
+    ]
+    assert data["warningSummary"]["skippedValueCount"] == 3
 
 
-async def test_execute_mapped_invalid_custom_field_values_do_not_persist_license(
+async def test_execute_mapped_invalid_custom_field_values_are_left_out(
     test_app,
     auth_headers,
     db_session,
@@ -2294,7 +2298,7 @@ async def test_execute_mapped_invalid_custom_field_values_do_not_persist_license
         [
             {
                 "Publisher": "Acme Invalid Persist",
-                "Description": "Should Not Persist",
+                "Description": "Persists Without Review",
                 "Review": "not-a-date",
             }
         ],
@@ -2309,19 +2313,22 @@ async def test_execute_mapped_invalid_custom_field_values_do_not_persist_license
         "/api/import/execute",
         headers=auth_headers,
         files={"file": ("invalid_custom_fields.csv", csv_bytes, "text/csv")},
-        data={"mapping_json": json.dumps({"mapping": mapping})},
+        data={"mapping_json": json.dumps({"mapping": mapping}), "acknowledge_warnings": "true"},
     )
 
-    assert resp.status_code == 200
+    assert resp.status_code == 200, resp.text
     data = resp.json()
-    assert data["importedCount"] == 0
-    assert data["skippedCount"] == 1
-    assert data["errorCount"] == 1
+    assert data["importedCount"] == 1
+    assert data["errorCount"] == 0
 
-    license_result = await db_session.execute(
-        select(License).where(License.software_description == "Should Not Persist")
-    )
-    assert license_result.scalar_one_or_none() is None
+    license_obj = (await db_session.execute(
+        select(License).where(License.software_description == "Persists Without Review")
+    )).scalar_one()
+    assert 'skipped Import Review "not-a-date" (not a date)' in license_obj.notes
+    values = (await db_session.execute(
+        select(CustomFieldValue).where(CustomFieldValue.license_id == license_obj.id)
+    )).scalars().all()
+    assert values == []
 
 
 # ---------------------------------------------------------------------------
@@ -2353,8 +2360,8 @@ async def test_confirm_import_audit_detail_contains_mutation_type_and_counts(
 
     assert resp.status_code == 200, resp.text
     body = resp.json()
-    # UNKNOWN_TYPE row is now a hard error — only the valid row is imported.
-    assert body["importedCount"] == 1
+    # UNKNOWN_TYPE no longer blocks: the row imports as Other and the value is noted.
+    assert body["importedCount"] == 2
 
     audit = await db_session.scalar(
         sa_select(AuditLog).where(AuditLog.action == "license.csv_imported")
@@ -2363,10 +2370,10 @@ async def test_confirm_import_audit_detail_contains_mutation_type_and_counts(
     detail = audit.detail
     assert "mutationType=csv_import" in detail
     assert "importMode=bulk_csv" in detail
-    assert "insertedCount=1" in detail
-    assert "skippedCount=1" in detail
-    assert "errorCount=1" in detail
-    # UNKNOWN_TYPE is now a hard error, not a defaulted-enum warning
+    assert "insertedCount=2" in detail
+    assert "skippedCount=0" in detail
+    assert "errorCount=0" in detail
+    assert "skippedValueCount=1" in detail
     assert "defaultedEnumCount=0" in detail
     assert "ambiguousDateCount=0" in detail
     assert "customFieldFailureCount=0" in detail
@@ -2501,10 +2508,10 @@ async def test_execute_expired_included_maintenance_requires_acknowledgement(
     assert accepted.json()["warningSummary"]["expiredMaintenanceCount"] == 1
 
 
-async def test_confirm_import_rejects_unrecognised_dates(
+async def test_confirm_import_skips_unrecognised_dates(
     test_app, auth_headers
 ):
-    """Rows with unrecognised dates are skipped instead of importing with a warning."""
+    """An unreadable date is left out and noted; the row still imports once acknowledged."""
     csv_bytes = _make_csv(
         ["publisher_name", "software_description", "start_date"],
         [
@@ -2521,11 +2528,18 @@ async def test_confirm_import_rejects_unrecognised_dates(
         headers=auth_headers,
         files={"file": ("licenses.csv", csv_bytes, "text/csv")},
     )
+    assert resp.status_code == 409
+    assert resp.json()["detail"]["warningSummary"]["skippedValueCount"] == 1
 
+    resp = await test_app.post(
+        "/api/import/confirm",
+        headers=auth_headers,
+        files={"file": ("licenses.csv", csv_bytes, "text/csv")},
+        data={"acknowledge_warnings": "true"},
+    )
     assert resp.status_code == 200, resp.text
-    assert resp.json()["importedCount"] == 0
-    assert resp.json()["errorCount"] == 1
-    assert "Unrecognised date format" in resp.json()["errors"][0]["reason"]
+    assert resp.json()["importedCount"] == 1
+    assert resp.json()["errorCount"] == 0
 
 
 async def test_confirm_import_parses_declared_belgian_locale(
@@ -2683,7 +2697,7 @@ async def test_confirm_import_with_warnings_returns_409_without_acknowledgement(
 async def test_confirm_import_with_warnings_succeeds_with_acknowledgement(
     test_app, auth_headers
 ):
-    """An unrecognised license_type is now a hard error — row is rejected, not imported."""
+    """An unrecognised license_type imports as Other once the warning is acknowledged."""
     resp = await test_app.post(
         "/api/import/confirm",
         headers=auth_headers,
@@ -2692,9 +2706,9 @@ async def test_confirm_import_with_warnings_succeeds_with_acknowledgement(
     )
     assert resp.status_code == 200
     data = resp.json()
-    # Row with bad enum is a hard error — it is skipped, not imported.
-    assert data["importedCount"] == 0
-    assert data["skippedCount"] == 1
+    assert data["importedCount"] == 1
+    assert data["skippedCount"] == 0
+    assert data["warningSummary"]["skippedValueCount"] == 1
     assert data["warningSummary"]["defaultedEnumCount"] == 0
 
 
@@ -2754,11 +2768,7 @@ async def test_execute_mapped_import_accepts_excel_semicolon_csv(test_app, auth_
 async def test_execute_import_with_warnings_returns_409_without_acknowledgement(
     test_app, auth_headers
 ):
-    """Mapped import with unrecognised license_type is now a hard error, not a warning gate.
-
-    Previously this triggered a 409, but bad enum values are now errors. The import
-    completes with 200, the bad row is skipped, and defaultedEnumCount is 0.
-    """
+    """Mapped import with an unrecognised license_type needs the warning acknowledgement."""
     csv_bytes = _make_csv(
         ["Publisher", "Description", "Type"],
         [{"Publisher": "Acme", "Description": "Suite", "Type": "perpetual_site"}],
@@ -2774,17 +2784,16 @@ async def test_execute_import_with_warnings_returns_409_without_acknowledgement(
         files={"file": ("warn.csv", csv_bytes, "text/csv")},
         data={"mapping_json": json.dumps({"mapping": mapping})},
     )
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["importedCount"] == 0
-    assert body["skippedCount"] == 1
-    assert body["warningSummary"]["defaultedEnumCount"] == 0
+    assert resp.status_code == 409
+    summary = resp.json()["detail"]["warningSummary"]
+    assert summary["skippedValueCount"] == 1
+    assert summary["defaultedEnumCount"] == 0
 
 
 async def test_execute_import_with_warnings_succeeds_with_acknowledgement(
     test_app, auth_headers
 ):
-    """Unrecognised license_type is a hard error — row is rejected even with acknowledgement."""
+    """With acknowledgement the row imports as Other, keeping the file's text as its description."""
     csv_bytes = _make_csv(
         ["Publisher", "Description", "Type"],
         [{"Publisher": "Acme", "Description": "Suite", "Type": "perpetual_site"}],
@@ -2805,8 +2814,8 @@ async def test_execute_import_with_warnings_succeeds_with_acknowledgement(
     )
     assert resp.status_code == 200
     data = resp.json()
-    assert data["importedCount"] == 0
-    assert data["skippedCount"] == 1
+    assert data["importedCount"] == 1
+    assert data["skippedCount"] == 0
 
 
 # ---------------------------------------------------------------------------
@@ -2962,10 +2971,10 @@ async def test_csv_import_rejects_renewal_without_dates_and_preserves_predecesso
 # F8 regression — unrecognized enum values must block the row, not default
 # ---------------------------------------------------------------------------
 
-async def test_csv_import_rejects_unrecognised_license_type(test_app, auth_headers):
+async def test_csv_import_does_not_guess_an_unrecognised_license_type(test_app, auth_headers, db_session):
     """
-    A row with license_type='subscrption' (typo) must be reported as a row error
-    and must NOT be imported as a subscription license.
+    A row with license_type='subscrption' (typo) must NOT be imported as a
+    subscription: it becomes Other with the file's text as the type description.
     """
     csv_bytes = _make_csv(
         ["publisher_name", "software_description", "license_type"],
@@ -2979,20 +2988,16 @@ async def test_csv_import_rejects_unrecognised_license_type(test_app, auth_heade
         data={"acknowledge_warnings": "true"},
     )
     assert resp.status_code == 200, resp.text
-    body = resp.json()
-    assert body["importedCount"] == 0, f"Expected 0 imports, got: {body}"
-    assert body["skippedCount"] == 1
-    errors = body["errors"]
-    assert len(errors) > 0, f"Expected row errors, got: {body}"
-    assert "license_type" in errors[0]["reason"].lower() or "subscrption" in errors[0]["reason"].lower(), (
-        f"Error should mention license_type or the bad value: {body}"
-    )
+    assert resp.json()["importedCount"] == 1
+    license_obj = (await db_session.execute(select(License).where(License.software_description == "Widget"))).scalar_one()
+    assert license_obj.license_type.value == "other"
+    assert license_obj.type_description == "subscrption"
 
 
-async def test_csv_import_rejects_unrecognised_license_metric(test_app, auth_headers):
+async def test_csv_import_does_not_guess_an_unrecognised_license_metric(test_app, auth_headers, db_session):
     """
-    A row with license_metric='pr_usr' (typo) must be reported as a row error
-    and must NOT be imported as a per_user license.
+    A row with license_metric='pr_usr' (typo) must NOT be imported as per_user:
+    it becomes Other with the file's text as the metric description.
     """
     csv_bytes = _make_csv(
         ["publisher_name", "software_description", "license_type", "license_metric"],
@@ -3007,14 +3012,10 @@ async def test_csv_import_rejects_unrecognised_license_metric(test_app, auth_hea
         data={"acknowledge_warnings": "true"},
     )
     assert resp.status_code == 200, resp.text
-    body = resp.json()
-    assert body["importedCount"] == 0, f"Expected 0 imports, got: {body}"
-    assert body["skippedCount"] == 1
-    errors = body["errors"]
-    assert len(errors) > 0, f"Expected row errors, got: {body}"
-    assert "license_metric" in errors[0]["reason"].lower() or "pr_usr" in errors[0]["reason"].lower(), (
-        f"Error should mention license_metric or the bad value: {body}"
-    )
+    assert resp.json()["importedCount"] == 1
+    license_obj = (await db_session.execute(select(License).where(License.software_description == "Widget"))).scalar_one()
+    assert license_obj.license_metric.value == "other"
+    assert license_obj.metric_description == "pr_usr"
 
 
 # ---------------------------------------------------------------------------
