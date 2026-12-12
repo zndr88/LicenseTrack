@@ -144,5 +144,5 @@ async def schema_is_current(engine: AsyncEngine) -> bool:
     async with engine.connect() as conn:
         if conn.dialect.name == "postgresql":
             require_supported_postgresql(int(await conn.scalar(text("SHOW server_version_num"))))
-        current = await conn.run_sync(lambda sync_conn: MigrationContext.configure(sync_conn).get_current_revision())
-    return current == head
+        current = await conn.run_sync(lambda sync_conn: MigrationContext.configure(sync_conn).get_current_heads())
+    return current == (head,)

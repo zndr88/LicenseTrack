@@ -4,6 +4,8 @@ import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
+from alembic.operations import Operations
+from alembic.script import ScriptDirectory
 
 import app.models  # noqa: F401
 from app.config import settings
@@ -41,4 +43,16 @@ def test_migrations_after_the_baseline_run_both_ways(postgres):
     config = schema_upgrade.alembic_config()
     command.downgrade(config, schema_upgrade.POSTGRESQL_BASELINE_REVISION)
     command.upgrade(config, "head")
+    assert _differences(postgres) == []
+
+
+def test_the_1_2_3_migration_runs_both_ways(postgres):
+    # c5a1e7d20b94 sits before the baseline because it also ships on the 1.2
+    # line, but a 1.3.0 database at the baseline still runs it on upgrade.
+    schema_upgrade.upgrade_schema()
+    script = ScriptDirectory.from_config(schema_upgrade.alembic_config())
+    migration = script.get_revision("c5a1e7d20b94").module
+    with postgres.begin() as connection, Operations.context(MigrationContext.configure(connection)):
+        migration.downgrade()
+        migration.upgrade()
     assert _differences(postgres) == []

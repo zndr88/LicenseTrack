@@ -86,6 +86,8 @@ class License(Base):
     # License classification
     license_type: Mapped[LicenseType] = mapped_column(Enum(LicenseType), nullable=False)
     license_metric: Mapped[LicenseMetric] = mapped_column(Enum(LicenseMetric), nullable=False)
+    # Free text for a metric the fixed list does not name exactly.
+    metric_description: Mapped[str | None] = mapped_column(String(255), nullable=True, default=None)
     portal_url: Mapped[str | None] = mapped_column(String, nullable=True, default=None)
     # Service/Other opt in to renewal; NULL means "derive from type" (not renewable).
     is_renewable: Mapped[bool | None] = mapped_column(Boolean, nullable=True, default=None)

@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Date, JSON, Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, func
+from sqlalchemy import Date, JSON, Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, false, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.config import settings
@@ -82,6 +82,10 @@ class GlobalSettings(Base):
     mandatory_fields: Mapped[dict] = mapped_column(
         JSON, nullable=False, default=lambda: dict(_DEFAULT_MANDATORY_FIELDS)
     )
+
+    # Archive mode: LicenseTrack records finished purchases only. Alerts,
+    # sourcing, orders and renewals are off (services/archive_mode.py).
+    archive_mode: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
 
     # Auth policy
     session_timeout: Mapped[int] = mapped_column(Integer, nullable=False, default=30)

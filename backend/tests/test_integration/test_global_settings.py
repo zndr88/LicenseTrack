@@ -82,6 +82,7 @@ async def test_public_global_settings_returns_authenticated_public_subset(
         "session_timeout": 120,
         "notice_notification_days": 30,
         "renewal_action_days": None,
+        "archive_mode": False,
         "oidc_enabled": True,
         "oidc_available": True,
     }

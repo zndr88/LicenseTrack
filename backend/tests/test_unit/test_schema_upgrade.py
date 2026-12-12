@@ -72,7 +72,9 @@ async def test_schema_is_current_false_when_behind(tmp_path, monkeypatch):
     _migrate(database, monkeypatch, "head")
     config = Config()
     config.set_main_option("script_location", str(ALEMBIC_DIR))
-    command.downgrade(config, "-1")
+    # Undoes only the join of the 1.2.3 and 1.3.0 migrations, which leaves the
+    # database on two branches at once: still behind, and must not crash.
+    command.downgrade(config, "b4d81f6a03c7")
     engine = create_async_engine(f"sqlite+aiosqlite:///{database.as_posix()}")
     try:
         assert await schema_upgrade.schema_is_current(engine) is False
