@@ -23,6 +23,14 @@ const PAGE_BY_SEGMENT = Object.freeze(
 
 export const DEFAULT_PAGE = "licenses";
 
+/** Pages hidden in archive mode; their addresses open DEFAULT_PAGE instead. */
+export const ARCHIVE_HIDDEN_PAGES = Object.freeze(["sourcing", "pending-orders", "renewal-workbench", "notifications"]);
+
+/** Whether a page can be shown, given archive mode. */
+export function isPageAvailable(page, archiveMode) {
+  return !(archiveMode && ARCHIVE_HIDDEN_PAGES.includes(page));
+}
+
 function normalizeBase(basePath = "/") {
   const trimmed = String(basePath || "/").replace(/\/+$/, "");
   return `${trimmed}/`;

@@ -1,3 +1,4 @@
+from app.services.archive_mode import require_procurement_enabled
 from app.services.draft_document_service import draft_document_transaction
 from typing import Annotated
 
@@ -26,7 +27,12 @@ from app.services.sourcing_service import (
     update_sourcing_item_record,
 )
 
-router = APIRouter(prefix="/api/sourcing", tags=["sourcing"])
+router = APIRouter(
+    prefix="/api/sourcing",
+    tags=["sourcing"],
+    # Writes are refused in archive mode; reads stay open.
+    dependencies=[Depends(require_procurement_enabled)],
+)
 
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 

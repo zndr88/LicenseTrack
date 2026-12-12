@@ -89,6 +89,7 @@ class GlobalSettingsUpdate(RequestModel):
 
     mandatory_fields: Optional[dict] = None
     session_timeout: Optional[int] = Field(default=None, ge=5, le=1440)
+    archive_mode: Optional[bool] = None
     password_min_length: Optional[int] = Field(default=None, ge=6, le=128)
     storage_path: Optional[str] = Field(default=None, max_length=500)
     notification_days: Optional[int] = Field(default=None, ge=1, le=365)
@@ -175,6 +176,7 @@ class GlobalSettingsResponse(BaseModel):
     id: int
     mandatory_fields: dict
     session_timeout: int
+    archive_mode: bool = False
     password_min_length: int
     storage_path: str
     notification_days: int
@@ -234,5 +236,6 @@ class GlobalSettingsPublicResponse(BaseModel):
     notification_days: int
     notice_notification_days: int = 30
     renewal_action_days: Optional[int] = None
+    archive_mode: bool = False
     oidc_enabled: bool = False
     oidc_available: bool = False

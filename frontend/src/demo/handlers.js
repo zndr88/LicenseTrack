@@ -19,6 +19,7 @@ import {
   linkOrActivateMaintenance, recordIncludedSupportExit, applyIncludedSupportUpdate, startSupportRenewal,
   assertLineCurrencyFitsPendingOrder, assertPendingOrderOverrideCurrencies, countPoOverridesNotInAnnual,
   clearNoticeHandledIfDateChanged,
+  archiveModeBlockedBy, refreshDerivedStatuses,
 } from "./store.js";
 import { buildLicense } from "./fixtures.js";
 import { syncLicensePoLine } from "./poLines.js";
@@ -944,7 +945,8 @@ export const routes = [
     // (backend/app/schemas/settings.py): public_base_url is an http(s) address
     // without a trailing slash; high_value_thresholds maps 3-letter currency
     // codes to amounts and a blank amount removes that currency;
-    // session_timeout is a whole number of minutes from 5 to 1440.
+    // session_timeout is a whole number of minutes from 5 to 1440; turning
+    // archive_mode on is refused while sourcing, orders or renewals are open.
     method: "PUT", pattern: /^\/api\/settings\/global$/,
     handler: async ({ body }) => {
       const update = { ...(body ?? {}) };
@@ -954,11 +956,18 @@ export const routes = [
           return { data: null, error: "session_timeout must be a whole number from 5 to 1440." };
         }
       }
+      if (update.archive_mode == null) delete update.archive_mode;
+      const archiveSwitched = update.archive_mode != null && update.archive_mode !== store.globalSettings.archive_mode;
+      if (archiveSwitched && update.archive_mode) {
+        const blocked = archiveModeBlockedBy();
+        if (blocked) return { data: null, error: blocked };
+      }
       if (update.public_base_url != null) update.public_base_url = normalizeDemoPublicBaseUrl(update.public_base_url);
       if (update.high_value_thresholds != null) {
         update.high_value_thresholds = normalizeDemoHighValueThresholds(update.high_value_thresholds);
       }
       store.globalSettings = { ...store.globalSettings, ...update };
+      if (archiveSwitched) refreshDerivedStatuses();
       return { data: store.globalSettings, error: null };
     },
   },
@@ -968,6 +977,7 @@ export const routes = [
       data: {
         mandatory_fields: store.globalSettings.mandatory_fields,
         notification_days: store.globalSettings.notification_days,
+        archive_mode: store.globalSettings.archive_mode,
         oidc_enabled: store.globalSettings.oidc_enabled,
         oidc_available: store.globalSettings.oidc_available,
       },

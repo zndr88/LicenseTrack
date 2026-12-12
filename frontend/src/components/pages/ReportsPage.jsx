@@ -8,11 +8,13 @@ import CostCentreDropdown from "../reports/CostCentreDropdown.jsx";
 import { queryKeys } from "../../queryKeys.js";
 import { manualPoTotalNote } from "../../utils/procurementTotals.js";
 import InfoTip from "../ui/InfoTip.jsx";
+import { useArchiveMode } from "../../hooks/useArchiveMode.js";
 
 const loadReportSections = () => import("../reports/ReportSections.jsx");
 const ReportSections = lazy(loadReportSections);
 
 export default function ReportsPage({ userSettings, globalSettings, onError }) {
+  const archiveMode = useArchiveMode();
   const locale = userSettings?.numberFormatLocale ?? "en-US";
   const fiscalYearStartMonth = globalSettings?.fiscalYearStartMonth ?? 1;
 
@@ -269,8 +271,9 @@ export default function ReportsPage({ userSettings, globalSettings, onError }) {
           {[
             { label: "Upcoming", value: licensesLoading || licensesError ? "-" : lifecycleCounts.upcoming, color: "var(--steel-text)" },
             { label: "Active", value: licensesLoading || licensesError ? "—" : lifecycleCounts.active, color: "var(--green)" },
-            { label: "Expiring", value: licensesLoading || licensesError ? "—" : lifecycleCounts.expiring, color: "var(--orange)" },
-            { label: "Expired", value: licensesLoading || licensesError ? "—" : lifecycleCounts.expired, color: "var(--red)" },
+            // Archive mode has no Expiring status, and Expired is a fact, not a warning.
+            ...(archiveMode ? [] : [{ label: "Expiring", value: licensesLoading || licensesError ? "—" : lifecycleCounts.expiring, color: "var(--orange)" }]),
+            { label: "Expired", value: licensesLoading || licensesError ? "—" : lifecycleCounts.expired, color: archiveMode ? "var(--text-2)" : "var(--red)" },
           ].map(({ label, value, color }) => (
             <div key={label} style={{
               display: "flex", alignItems: "center", gap: 8, padding: "6px 12px",

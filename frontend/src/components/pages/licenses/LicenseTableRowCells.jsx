@@ -11,6 +11,7 @@ import ReferenceCombobox from "../../ui/ReferenceCombobox.jsx";
 import { getLineAmount } from "../../../utils/lineAmount.js";
 import { renewableLabel, supportStatusBadge } from "../../../utils/licenseTypeRules.js";
 import { maintenanceCoverageOptionsForLicenseType } from "../../../utils/maintenanceCoverage.js";
+import { useArchiveMode } from "../../../hooks/useArchiveMode.js";
 
 function licenseInvoiceNumbers(license) {
   return Array.isArray(license.invoiceNumbers)
@@ -191,6 +192,7 @@ function InlineEditableCell({ license, col, config, currentValue, onInlineFieldS
 }
 
 function ExpirationCell({ license, upcomingReplacement }) {
+  const archiveMode = useArchiveMode();
   const supportBadge = supportStatusBadge(license);
   return (
     <div className="lp-expiration-badges">
@@ -198,7 +200,7 @@ function ExpirationCell({ license, upcomingReplacement }) {
       {license.expiration.status === "legacy" && <Badge type="gray">Legacy</Badge>}
       {license.expiration.status === "renewed" && <span className="badge badge-renewed"><span className="badge-dot" />Renewed</span>}
       {license.expiration.status === "upcoming" && <Badge type="blue">{license.expiration.label}</Badge>}
-      {license.expiration.status === "expired" && <Badge type="red">{license.expiration.label}</Badge>}
+      {license.expiration.status === "expired" && <Badge type={archiveMode ? "gray" : "red"}>{license.expiration.label}</Badge>}
       {license.expiration.retiring && <Badge type="gray">{license.expiration.label}</Badge>}
       {license.expiration.status === "expiring" && !upcomingReplacement && !license.expiration.retiring && <Badge type="orange">{license.expiration.label}</Badge>}
       {license.expiration.status === "active" && !license.expiration.retiring && <Badge type="green">{license.expiration.label}</Badge>}

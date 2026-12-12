@@ -2,9 +2,12 @@ import React from "react";
 import { APP_VERSION } from "../../version.js";
 import Icon from "../ui/Icon.jsx";
 import Tooltip from "../ui/Tooltip.jsx";
+import { useArchiveMode } from "../../hooks/useArchiveMode.js";
+import { isPageAvailable } from "../../utils/appRoutes.js";
 
 export default function Sidebar({ page, setPage, setSelectedId, currentUser, collapsed, onToggleCollapse, showPortfolioOverview = true, stats = { active: 0, upcoming: 0, pending: 0, expiring: 0, expired: 0, renewed: 0 } }) {
   const role = currentUser.role;
+  const archiveMode = useArchiveMode();
 
   const allNavItems = [
     { id: "sourcing",       icon: "search", label: "Sourcing Overview", showIf: role !== "viewer" },
@@ -13,7 +16,7 @@ export default function Sidebar({ page, setPage, setSelectedId, currentUser, col
     { id: "licenses",       icon: "list",   label: "License Overview" },
     { id: "contracts",      icon: "file",   label: "Contracts" },
     { id: "user-settings",  icon: "settings", label: "My Settings",    showIf: role === "viewer" },
-  ].filter((item) => item.showIf !== false);
+  ].filter((item) => item.showIf !== false && isPageAvailable(item.id, archiveMode));
 
   const pipelineItems = allNavItems.filter((item) =>
     ["sourcing", "pending-orders", "renewal-workbench", "licenses"].includes(item.id)
@@ -99,32 +102,37 @@ export default function Sidebar({ page, setPage, setSelectedId, currentUser, col
           <div className="sb-portfolio-group-label">Coverage</div>
           <div className="sb-portfolio-rows">
             <div className="sb-portfolio-row">
-              <span>Active · not expiring</span>
+              <span>{archiveMode ? "Active" : "Active · not expiring"}</span>
               <span className="sb-portfolio-count sb-portfolio-active-val">{stats.active}</span>
             </div>
             <div className="sb-portfolio-row">
               <span>Upcoming</span>
               <span className="sb-portfolio-count sb-portfolio-upcoming-val">{stats.upcoming}</span>
             </div>
-            <div className="sb-portfolio-row sb-portfolio-warn">
-              <span>Expiring</span>
-              <span className="sb-portfolio-count sb-portfolio-warn-val">
-                {stats.expiring}
-              </span>
-            </div>
-            <div className="sb-portfolio-row sb-portfolio-danger">
+            {!archiveMode && (
+              <div className="sb-portfolio-row sb-portfolio-warn">
+                <span>Expiring</span>
+                <span className="sb-portfolio-count sb-portfolio-warn-val">
+                  {stats.expiring}
+                </span>
+              </div>
+            )}
+            {/* Archive mode: Expired is a fact, not a warning, so no red. */}
+            <div className={`sb-portfolio-row${archiveMode ? "" : " sb-portfolio-danger"}`}>
               <span>Expired</span>
-              <span className="sb-portfolio-count sb-portfolio-danger-val">
+              <span className={`sb-portfolio-count${archiveMode ? "" : " sb-portfolio-danger-val"}`}>
                 {stats.expired}
               </span>
             </div>
           </div>
           <div className="sb-portfolio-group-label">Planned changes</div>
           <div className="sb-portfolio-rows">
-            <div className="sb-portfolio-row">
-              <span>Renewal in progress</span>
-              <span className="sb-portfolio-count">{stats.renewalInProgress ?? 0}</span>
-            </div>
+            {!archiveMode && (
+              <div className="sb-portfolio-row">
+                <span>Renewal in progress</span>
+                <span className="sb-portfolio-count">{stats.renewalInProgress ?? 0}</span>
+              </div>
+            )}
             <div className="sb-portfolio-row">
               <span>Retirement scheduled</span>
               <span className="sb-portfolio-count">{stats.retirementScheduled ?? 0}</span>

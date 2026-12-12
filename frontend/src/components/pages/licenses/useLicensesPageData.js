@@ -11,6 +11,7 @@ import {
   getCustomFieldValuesMapFromQueryData,
   getLicensesFromQueryData,
 } from "../../../utils/licenseQueryData.js";
+import { useProcurementDataEnabled } from "../../../hooks/useArchiveMode.js";
 
 const EMPTY_ARRAY = [];
 
@@ -39,6 +40,8 @@ async function fetchContracts() {
 }
 
 export function useLicensesPageData({ showError, includeContracts = false }) {
+  // Archive mode hides Sourcing and Pending Orders: their lists are not requested.
+  const procurementDataEnabled = useProcurementDataEnabled();
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: queryKeys.licenses,
     queryFn: fetchLicensesData,
@@ -59,11 +62,13 @@ export function useLicensesPageData({ showError, includeContracts = false }) {
   const sourcingQuery = useQuery({
     queryKey: queryKeys.sourcingItems,
     queryFn: fetchSourcingItems,
+    enabled: procurementDataEnabled,
   });
 
   const pendingOrdersQuery = useQuery({
     queryKey: queryKeys.pendingOrders,
     queryFn: fetchPendingOrders,
+    enabled: procurementDataEnabled,
   });
 
   const contractsQuery = useQuery({

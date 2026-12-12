@@ -19,6 +19,7 @@ from app.schemas.license import (
 )
 from app.schemas.sourcing import SourcingItemResponse
 from app.services import renewal_orchestrator, support_renewal_service
+from app.services.archive_mode import require_procurement_enabled
 from app.services.document_availability_service import get_document_storage_base
 from app.services.license_response_service import (
     get_notification_days,
@@ -59,7 +60,11 @@ async def cancel_renewal(
     )
 
 
-@router.post("/{license_id}/initiate-renewal", response_model=InitiateRenewalResponse)
+@router.post(
+    "/{license_id}/initiate-renewal",
+    response_model=InitiateRenewalResponse,
+    dependencies=[Depends(require_procurement_enabled)],
+)
 async def initiate_renewal(
     license_id: int,
     request: Request,
@@ -97,7 +102,12 @@ async def initiate_renewal(
     )
 
 
-@router.post("/{license_id}/support-renewal", response_model=InitiateRenewalResponse, status_code=201)
+@router.post(
+    "/{license_id}/support-renewal",
+    response_model=InitiateRenewalResponse,
+    status_code=201,
+    dependencies=[Depends(require_procurement_enabled)],
+)
 async def start_support_renewal(
     license_id: int,
     request: Request,
@@ -177,7 +187,11 @@ async def unlink_existing_successor(
     )
 
 
-@router.post("/renewal-bundle/initiate", response_model=InitiateRenewalBundleResponse)
+@router.post(
+    "/renewal-bundle/initiate",
+    response_model=InitiateRenewalBundleResponse,
+    dependencies=[Depends(require_procurement_enabled)],
+)
 async def initiate_renewal_bundle(
     payload: InitiateRenewalBundleRequest,
     request: Request,

@@ -3,6 +3,7 @@ import Icon from "../../ui/Icon.jsx";
 import Toggle from "../../ui/Toggle.jsx";
 import Badge from "../../ui/Badge.jsx";
 import DetailSectionHeader from "./DetailSectionHeader.jsx";
+import { useArchiveMode } from "../../../hooks/useArchiveMode.js";
 
 export default function CompletenessFlagsSection({
   license,
@@ -12,6 +13,7 @@ export default function CompletenessFlagsSection({
   onToggle,
   onUpdate,
 }) {
+  const archiveMode = useArchiveMode();
   const retirementSelected = license.retired || license.retirementScheduled;
   const retirementDescription = license.retirementScheduled
     ? `Scheduled to retire after ${license.endDate}; expiration alerts are suppressed`
@@ -84,7 +86,8 @@ export default function CompletenessFlagsSection({
             </div>
           )}
 
-          {!license.renewedToId && license.lifecycleStatus !== "pending_renewal" && (
+          {/* Archive mode sends no expiry emails; the stored choice is kept. */}
+          {!archiveMode && !license.renewedToId && license.lifecycleStatus !== "pending_renewal" && (
             <div className="dp-toggle-row" style={{ background: license.renewalNotificationsEnabled === false ? "var(--orange-m)" : "var(--bg-2)", borderColor: license.renewalNotificationsEnabled === false ? "var(--orange-border)" : "var(--border)" }}>
               <div className="dp-toggle-inner">
                 <Icon name="bell" size={14} color={license.renewalNotificationsEnabled === false ? "var(--orange)" : "var(--text-3)"} />

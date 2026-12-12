@@ -69,6 +69,10 @@ present in the current storage path. If document storage has not yet been
 restored, is unavailable, or is misconfigured, LicenseTrack keeps the metadata
 visible and reports the affected files as missing or unavailable.
 
+Archive mode is stored in the database. Restoring a backup made before archive
+mode was turned on turns it off again, and alerts start again. The restore
+confirmation says so while archive mode is on.
+
 Portfolio-reset recovery and document-restore safety archives contain both a
 database and managed documents. Before restoring either type, LicenseTrack
 creates a fresh database-and-document safety archive in the configured backup

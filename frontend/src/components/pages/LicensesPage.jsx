@@ -30,6 +30,7 @@ import { allGroupIds, findGroupPathIds, flattenGroups, groupLicenses, groupedLin
 import { useDocumentPreview } from "./licenses/useDocumentPreview.js";
 import PoDocumentWarning from "./licenses/PoDocumentWarning.jsx";
 import { manualPoTotalNote } from "../../utils/procurementTotals.js";
+import { useArchiveMode } from "../../hooks/useArchiveMode.js";
 
 export { exportFilteredCsv };
 
@@ -62,6 +63,7 @@ export default function LicensesPage({
   interceptLeave,
   onRegisterLeaveGuard,
 }) {
+  const archiveMode = useArchiveMode();
   const displayCurrency = userSettings.displayCurrency ?? DEFAULT_DISPLAY_CURRENCY;
   const [inlineEditEnabled, setInlineEditEnabled] = useState(false);
   const appliedDefaultViewRef = useRef(null);
@@ -349,7 +351,7 @@ export default function LicensesPage({
           </div>
         )}
 
-        {statsVisible && (
+        {statsVisible && !archiveMode && (
           <div className="ps-sticky-wrap">
           <PipelineStrip
             stats={{
@@ -377,11 +379,13 @@ export default function LicensesPage({
           />
           </div>
         )}
+        {!archiveMode && (
         <LicenseAttentionPanel
           attentionItems={attentionItems}
           setSelectedId={setSelectedId}
           onDismissAll={handleDismissAttentionItems}
         />
+        )}
 
         <div className="lp-split">
           {documentPreview ? (

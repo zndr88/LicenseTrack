@@ -8,6 +8,7 @@ import CopyButton from "../../ui/CopyButton.jsx";
 import Badge from "../../ui/Badge.jsx";
 import DetailSectionHeader from "./DetailSectionHeader.jsx";
 import CustomFieldRows from "./CustomFieldRows.jsx";
+import { useArchiveMode } from "../../../hooks/useArchiveMode.js";
 
 export default function IdentitySection({
   license,
@@ -29,6 +30,7 @@ export default function IdentitySection({
   closeFieldEdit,
   onLinkLegacyMaintenance,
 }) {
+  const archiveMode = useArchiveMode();
   const maintenanceParentIds = Array.isArray(license.maintenanceParentIds) && license.maintenanceParentIds.length > 0
     ? license.maintenanceParentIds
     : license.parentLicenseId
@@ -118,13 +120,13 @@ export default function IdentitySection({
               {exp.status === "legacy" && <Badge type="gray">Legacy</Badge>}
               {exp.status === "renewed" && <span className="badge badge-renewed"><span className="badge-dot" />Renewed</span>}
               {exp.status === "upcoming" && <Badge type="blue">{exp.label}</Badge>}
-              {exp.status === "expired" && <Badge type="red">{exp.label}</Badge>}
+              {exp.status === "expired" && <Badge type={archiveMode ? "gray" : "red"}>{exp.label}</Badge>}
               {exp.status === "expiring" && !exp.retiring && <Badge type="orange">{exp.label}</Badge>}
               {exp.status === "active" && !exp.retiring && <Badge type="green">{exp.label}</Badge>}
               {exp.status === "perpetual" && <Badge type="blue">Perpetual</Badge>}
               {license.lifecycleStatus === "pending_renewal" && <span className="badge badge-pending"><span className="badge-dot" />Pending Renewal</span>}
               {license.retirementScheduled && <Badge type="gray">{exp.retiring ? exp.label : "Retirement Scheduled"}</Badge>}
-              {license.renewalNotificationsEnabled === false && <Badge type="orange">Renewal Notifications Off</Badge>}
+              {!archiveMode && license.renewalNotificationsEnabled === false && <Badge type="orange">Renewal Notifications Off</Badge>}
               {comp.isExempt
                 ? <Badge type="gray">Exempt</Badge>
                 : comp.isComplete

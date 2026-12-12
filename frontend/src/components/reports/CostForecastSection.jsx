@@ -5,6 +5,7 @@ import {
 import { formatCost, formatCostByCurrency, formatSignedCostByCurrency } from "../../utils/helpers.js";
 import Icon from "../ui/Icon.jsx";
 import { EmptyState, PALETTE, ReportTableToolbar, Section } from "./reportShared.jsx";
+import { useArchiveMode } from "../../hooks/useArchiveMode.js";
 
 export default function CostForecastSection({
   filteredCount,
@@ -33,6 +34,8 @@ export default function CostForecastSection({
     ].some((value) => String(value || "").toLowerCase().includes(query)));
   }, [budgetForecast.recurringRecords, recordSearch]);
 
+  const archiveMode = useArchiveMode();
+
   return (
     <Section
       id="report-section-cost-forecast"
@@ -43,8 +46,10 @@ export default function CostForecastSection({
       summary={filteredCount > 0
         ? `${filteredCount} records · ${formatCostByCurrency(costOverview.poSpendByCurrency, locale, { includeZero: true })} by PO value`
         : "No matching records"}
-      title="Cost Overview & Forecast"
-      subtitle="License-line spend, PO-value spend, and license-based future budget needs"
+      title={archiveMode ? "Cost Overview" : "Cost Overview & Forecast"}
+      subtitle={archiveMode
+        ? "License-line spend and PO-value spend"
+        : "License-line spend, PO-value spend, and license-based future budget needs"}
     >
       {filteredCount === 0 ? <EmptyState /> : (
         <>
@@ -103,19 +108,23 @@ export default function CostForecastSection({
               </div>
               <div className="report-metric-note">Active and perpetual calculated license value</div>
             </div>
-            <div>
-              <div className="report-metric-label">Expiring Budget</div>
-              <div className="report-metric-value" style={{ color: "var(--orange)" }}>
-                {formatCostByCurrency(costOverview.lifecycleBudgetByStatus.expiring, locale)}
+            {!archiveMode && (
+              <div>
+                <div className="report-metric-label">Expiring Budget</div>
+                <div className="report-metric-value" style={{ color: "var(--orange)" }}>
+                  {formatCostByCurrency(costOverview.lifecycleBudgetByStatus.expiring, locale)}
+                </div>
+                <div className="report-metric-note">Calculated value expiring within the notification window</div>
               </div>
-              <div className="report-metric-note">Calculated value expiring within the notification window</div>
-            </div>
+            )}
             <div>
               <div className="report-metric-label">Expired Budget</div>
-              <div className="report-metric-value" style={{ color: "var(--red)" }}>
+              <div className="report-metric-value" style={{ color: archiveMode ? "var(--text-2)" : "var(--red)" }}>
                 {formatCostByCurrency(costOverview.lifecycleBudgetByStatus.expired, locale)}
               </div>
-              <div className="report-metric-note">Expired calculated value requiring attention</div>
+              <div className="report-metric-note">
+                {archiveMode ? "Calculated value of ended terms" : "Expired calculated value requiring attention"}
+              </div>
             </div>
           </div>
 
@@ -148,109 +157,114 @@ export default function CostForecastSection({
             </div>
           )}
 
-          <div className="report-controls">
-            <div className="chip">
-              <Icon name="clock" size={12} />
-              <label htmlFor="forecast-years" className="report-chip-label">Years</label>
-              <input
-                id="forecast-years"
-                type="number"
-                min="1"
-                max="10"
-                value={forecastYears}
-                onChange={(e) => onForecastYearsChange(Math.min(Math.max(Number(e.target.value) || 1, 1), 10))}
-                className="report-chip-input report-chip-input-sm"
-              />
-            </div>
-            <div className="chip">
-              <Icon name="activity" size={12} />
-              <label htmlFor="forecast-growth" className="report-chip-label">Annual uplift</label>
-              <input
-                id="forecast-growth"
-                type="number"
-                min="0"
-                max="100"
-                step="0.5"
-                value={forecastGrowthPct}
-                onChange={(e) => onForecastGrowthPctChange(Math.min(Math.max(Number(e.target.value) || 0, 0), 100))}
-                className="report-chip-input"
-              />
-              <span className="report-chip-suffix">%</span>
-            </div>
-          </div>
-
-          {budgetForecast.forecastRows.length === 0 ? (
-            singleCurrency === null && Object.keys(budgetForecast.baselineByCurrency).length > 0 ? (
-              <div className="report-note" style={{ color: "var(--text-3)", fontStyle: "italic" }}>
-                Budget forecast chart unavailable — records use multiple currencies. Baseline: {formatCostByCurrency(budgetForecast.baselineByCurrency, locale)}
+          {/* Archive mode plans no future purchases: no forecast. */}
+          {!archiveMode && (
+          <>
+            <div className="report-controls">
+              <div className="chip">
+                <Icon name="clock" size={12} />
+                <label htmlFor="forecast-years" className="report-chip-label">Years</label>
+                <input
+                  id="forecast-years"
+                  type="number"
+                  min="1"
+                  max="10"
+                  value={forecastYears}
+                  onChange={(e) => onForecastYearsChange(Math.min(Math.max(Number(e.target.value) || 1, 1), 10))}
+                  className="report-chip-input report-chip-input-sm"
+                />
               </div>
-            ) : <EmptyState />
-          ) : (
-            <>
-              <ResponsiveContainer width="100%" height={260}>
-                <BarChart data={budgetForecast.forecastRows} margin={{ top: 0, right: 20, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                  <XAxis dataKey="year" tick={{ fill: "var(--text-2)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <YAxis tickFormatter={(v) => formatCost(v, singleCurrency, locale)} tick={{ fill: "var(--text-3)", fontSize: 10 }} axisLine={false} tickLine={false} width={90} />
-                  <Tooltip
-                    content={({ active, payload, label }) => {
-                      if (!active || !payload?.length) return null;
-                      return (
-                        <div style={{ background: "var(--bg-2)", border: "1px solid var(--border)", borderRadius: "var(--r)", padding: "8px 12px", fontSize: 12 }}>
-                          <div style={{ fontWeight: 600, marginBottom: 4 }}>{label}</div>
-                          <div style={{ color: PALETTE[1] }}>Projected Budget: {formatCost(payload[0].value, singleCurrency, locale)}</div>
-                        </div>
-                      );
-                    }}
-                    cursor={{ fill: "var(--bg-hover)" }}
-                  />
-                  <Bar dataKey="projectedBudget" name="Projected Budget" fill={PALETTE[1]} radius={[4, 4, 0, 0]} maxBarSize={56} />
-                </BarChart>
-              </ResponsiveContainer>
-
-              <ReportTableToolbar
-                label="Search recurring records"
-                value={recordSearch}
-                onChange={setRecordSearch}
-                placeholder="Search recurring records..."
-                resultCount={filteredRecords.length}
-                totalCount={budgetForecast.recurringRecords.length}
-              />
-              <div className="tbl-wrap" style={{ marginTop: 10 }}>
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">Recurring Record</th>
-                      <th scope="col">Type</th>
-                      <th scope="col">Budget Owner</th>
-                      <th scope="col" style={{ textAlign: "right" }}>Annual Cost</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredRecords.slice(0, 10).map((row) => (
-                      <tr key={row.id ?? `${row.publisher}-${row.softwareDescription}`} style={{ cursor: "default" }}>
-                        <td>
-                          <div className="report-row-title">{row.publisher}</div>
-                          <div className="report-row-sub">{row.softwareDescription || row.supplier || "No description"}</div>
-                        </td>
-                        <td style={{ color: "var(--text-2)" }}>{row.licenseType}</td>
-                        <td style={{ color: row.budgetOwnerEmail ? "var(--text-2)" : "var(--text-3)" }}>
-                          {row.budgetOwnerEmail || "Unassigned"}
-                        </td>
-                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontSize: 12 }}>
-                          {row.annualCost > 0 ? formatCost(row.annualCost, row.currency, locale) : "-"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="chip">
+                <Icon name="activity" size={12} />
+                <label htmlFor="forecast-growth" className="report-chip-label">Annual uplift</label>
+                <input
+                  id="forecast-growth"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.5"
+                  value={forecastGrowthPct}
+                  onChange={(e) => onForecastGrowthPctChange(Math.min(Math.max(Number(e.target.value) || 0, 0), 100))}
+                  className="report-chip-input"
+                />
+                <span className="report-chip-suffix">%</span>
               </div>
-              {filteredRecords.length > 10 && (
-                <div className="report-note">
-                  Showing top 10 matching recurring records by annual cost.
+            </div>
+
+            {budgetForecast.forecastRows.length === 0 ? (
+              singleCurrency === null && Object.keys(budgetForecast.baselineByCurrency).length > 0 ? (
+                <div className="report-note" style={{ color: "var(--text-3)", fontStyle: "italic" }}>
+                  Budget forecast chart unavailable — records use multiple currencies. Baseline: {formatCostByCurrency(budgetForecast.baselineByCurrency, locale)}
                 </div>
-              )}
-            </>
+              ) : <EmptyState />
+            ) : (
+              <>
+                <ResponsiveContainer width="100%" height={260}>
+                  <BarChart data={budgetForecast.forecastRows} margin={{ top: 0, right: 20, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                    <XAxis dataKey="year" tick={{ fill: "var(--text-2)", fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis tickFormatter={(v) => formatCost(v, singleCurrency, locale)} tick={{ fill: "var(--text-3)", fontSize: 10 }} axisLine={false} tickLine={false} width={90} />
+                    <Tooltip
+                      content={({ active, payload, label }) => {
+                        if (!active || !payload?.length) return null;
+                        return (
+                          <div style={{ background: "var(--bg-2)", border: "1px solid var(--border)", borderRadius: "var(--r)", padding: "8px 12px", fontSize: 12 }}>
+                            <div style={{ fontWeight: 600, marginBottom: 4 }}>{label}</div>
+                            <div style={{ color: PALETTE[1] }}>Projected Budget: {formatCost(payload[0].value, singleCurrency, locale)}</div>
+                          </div>
+                        );
+                      }}
+                      cursor={{ fill: "var(--bg-hover)" }}
+                    />
+                    <Bar dataKey="projectedBudget" name="Projected Budget" fill={PALETTE[1]} radius={[4, 4, 0, 0]} maxBarSize={56} />
+                  </BarChart>
+                </ResponsiveContainer>
+
+                <ReportTableToolbar
+                  label="Search recurring records"
+                  value={recordSearch}
+                  onChange={setRecordSearch}
+                  placeholder="Search recurring records..."
+                  resultCount={filteredRecords.length}
+                  totalCount={budgetForecast.recurringRecords.length}
+                />
+                <div className="tbl-wrap" style={{ marginTop: 10 }}>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Recurring Record</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Budget Owner</th>
+                        <th scope="col" style={{ textAlign: "right" }}>Annual Cost</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredRecords.slice(0, 10).map((row) => (
+                        <tr key={row.id ?? `${row.publisher}-${row.softwareDescription}`} style={{ cursor: "default" }}>
+                          <td>
+                            <div className="report-row-title">{row.publisher}</div>
+                            <div className="report-row-sub">{row.softwareDescription || row.supplier || "No description"}</div>
+                          </td>
+                          <td style={{ color: "var(--text-2)" }}>{row.licenseType}</td>
+                          <td style={{ color: row.budgetOwnerEmail ? "var(--text-2)" : "var(--text-3)" }}>
+                            {row.budgetOwnerEmail || "Unassigned"}
+                          </td>
+                          <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontSize: 12 }}>
+                            {row.annualCost > 0 ? formatCost(row.annualCost, row.currency, locale) : "-"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {filteredRecords.length > 10 && (
+                  <div className="report-note">
+                    Showing top 10 matching recurring records by annual cost.
+                  </div>
+                )}
+              </>
+            )}
+          </>
           )}
         </>
       )}

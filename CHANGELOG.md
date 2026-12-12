@@ -32,6 +32,14 @@ contracts will be called out under a **Breaking** heading in future releases.
   `/data/custom.css`), or point `CUSTOM_CSS_PATH` at one, to restyle every page,
   including sign-in. It lives with your data, so it survives updates. See
   "Company stylesheet" in the deployment guide.
+- Archive mode, under Admin Settings > General > Archive Mode, for using
+  LicenseTrack as a record of finished purchases. It stops alert emails and
+  hides the bell, Notifications, Sourcing, Pending Orders and Renewals; licenses
+  are Active until their end date and Expired after it, with no Expiring status.
+  It can only be turned on when no sourcing request, pending order or renewal is
+  open. Through the API, sourcing, pending-order and renewal-starting changes are
+  refused with status 409 while it is on. See "Archive mode" in the settings
+  guide.
 
 ### Changed
 

@@ -14,13 +14,19 @@ from app.schemas.pending_order import (
     BatchConvertItem,
     PendingOrderConvertRequest,
 )
+from app.services.archive_mode import require_procurement_enabled
 from app.services.pending_order_conversion_service import (
     batch_convert_pending_order_to_licenses,
     convert_pending_order_to_licenses,
     retry_evidence_transfer,
 )
 
-router = APIRouter(prefix="/api/pending-orders", tags=["pending-orders"])
+router = APIRouter(
+    prefix="/api/pending-orders",
+    tags=["pending-orders"],
+    # Writes are refused in archive mode; reads stay open.
+    dependencies=[Depends(require_procurement_enabled)],
+)
 
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 BatchConvertAdapter = TypeAdapter(list[BatchConvertItem])
