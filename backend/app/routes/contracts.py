@@ -32,6 +32,7 @@ from app.schemas.contract import (
     ContractUpdate,
     LinkedLicenseResponse,
 )
+from app.services.archive_mode import alert_window_days
 from app.services import storage
 from app.services.access_service import (
     apply_department_filter,
@@ -61,9 +62,9 @@ DbSession = Annotated[AsyncSession, Depends(get_db)]
 async def _get_notification_days(db: AsyncSession) -> int:
     gs_result = await db.execute(select(GlobalSettings).where(GlobalSettings.id == 1))
     gs = gs_result.scalar_one_or_none()
-    if gs and gs.notification_days and 1 <= gs.notification_days <= 365:
-        return gs.notification_days
-    return 30
+    if gs and not gs.archive_mode and not (gs.notification_days and 1 <= gs.notification_days <= 365):
+        return 30
+    return alert_window_days(gs)
 
 
 # ---------------------------------------------------------------------------

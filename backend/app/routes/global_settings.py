@@ -11,6 +11,7 @@ from app.schemas.settings import (
     GlobalSettingsResponse,
     GlobalSettingsUpdate,
 )
+from app.services.archive_mode import ensure_archive_mode_allowed
 from app.services.audit_service import diff_fields, log_event
 from app.services.oidc_service import get_oidc_availability, invalidate_oidc_cache, normalize_oidc_issuer
 from app.services.settings_service import invalidate_global_settings_cache
@@ -73,6 +74,10 @@ async def update_global_settings(
     validate_storage_path(update_data)
     preserve_masked_or_empty_secrets(update_data)
     encrypt_settings_secrets(update_data)
+    if "archive_mode" in update_data and update_data["archive_mode"] is None:
+        del update_data["archive_mode"]
+    if update_data.get("archive_mode") and not global_settings.archive_mode:
+        await ensure_archive_mode_allowed(db)
 
     for field, value in update_data.items():
         setattr(global_settings, field, value)

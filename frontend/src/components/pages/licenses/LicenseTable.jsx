@@ -6,6 +6,7 @@ import LicenseTableFooter from "./LicenseTableFooter.jsx";
 import LicenseTableHeader from "./LicenseTableHeader.jsx";
 import LicenseTableRowCells from "./LicenseTableRowCells.jsx";
 import { hiddenMatchesText, getUpcomingReplacementState, getVisibleColumns, rowStyle, VIRTUAL_THRESHOLD } from "./licenseTableShared.js";
+import { useArchiveMode } from "../../../hooks/useArchiveMode.js";
 
 export default function LicenseTable({
   filtered,
@@ -52,6 +53,7 @@ export default function LicenseTable({
   onToggleGroup,
   showGroupableColumns = false,
 }) {
+  const archiveMode = useArchiveMode();
   const tblWrapRef = useRef(null);
   const selectAllRef = useRef(null);
   const dragHappenedRef = useRef(false);
@@ -123,7 +125,7 @@ export default function LicenseTable({
           : upcomingReplacement?.label}
         className={inlineEditEnabled ? "lp-row-inline-edit" : undefined}
         style={{
-          ...rowStyle(license, upcomingReplacement),
+          ...rowStyle(license, upcomingReplacement, archiveMode),
           ...(selectedId === license.id ? {
             outline: "2px solid var(--accent)",
             outlineOffset: -2,

@@ -8,6 +8,7 @@ import { formatDateTime, formatFileSize } from "../../../utils/formatting.js";
 import Icon from "../../ui/Icon.jsx";
 import ConfirmDialog from "../../ui/ConfirmDialog.jsx";
 import { SectionHeader } from "../SectionShared.jsx";
+import { useArchiveMode } from "../../../hooks/useArchiveMode.js";
 
 function archiveTypeLabel(archive) {
   if (archive?.archive_type === "portfolio_reset_recovery") return "Portfolio recovery";
@@ -23,6 +24,7 @@ export default function RestoreSection({
   onToast,
   userSettings,
 }) {
+  const archiveMode = useArchiveMode();
   const [restoreFile, setRestoreFile] = useState(null);
   const [serverBackups, setServerBackups] = useState([]);
   const [selectedFilename, setSelectedFilename] = useState("");
@@ -83,6 +85,9 @@ export default function RestoreSection({
       ? `Restore the database and managed documents from "${pendingRestore.archive.filename}"? Current database rows and managed document folders will be overwritten. A database-and-document safety archive is created first. This cannot be undone without another restore.`
       : `Restore the database from "${pendingRestore.archive.filename}"? Current database rows will be overwritten. Managed document files remain unchanged. A database safety snapshot is created first.`
     : `Restore from the uploaded file "${pendingRestore?.file?.name}"? Routine backups overwrite database rows only. Portfolio recovery archives overwrite both database rows and managed documents. A matching safety snapshot is created first.`;
+  const restoreMessage = archiveMode
+    ? `${confirmationMessage} Restoring an older backup can turn archive mode off, and alerts start again.`
+    : confirmationMessage;
 
   return (
     <>
@@ -208,7 +213,7 @@ export default function RestoreSection({
       {pendingRestore && (
         <ConfirmDialog
           title={pendingRestore.source === "server" ? "Restore Server Archive" : "Restore Uploaded Archive"}
-          message={confirmationMessage}
+          message={restoreMessage}
           confirmLabel="Restore Archive"
           danger
           onConfirm={handleRestore}

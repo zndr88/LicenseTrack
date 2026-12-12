@@ -4,6 +4,7 @@
 // production-bundle purity grep.
 console.info("LicenseTrack demo mode active - LICENSETRACK_DEMO_MARKER");
 import { routes, stubResponse } from "./handlers.js";
+import { archiveModeRefusal } from "./store.js";
 
 /**
  * Demo-mode replacement for the fetch call in api/client.js request().
@@ -27,6 +28,9 @@ export async function demoRequest(path, options = {}) {
   } else if (typeof options.body === "string") {
     body = JSON.parse(options.body);
   }
+
+  const refusal = archiveModeRefusal(method, pathname);
+  if (refusal) return { data: null, error: refusal };
 
   for (const route of routes) {
     if (route.method !== method) continue;

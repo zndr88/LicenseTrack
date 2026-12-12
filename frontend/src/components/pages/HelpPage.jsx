@@ -358,12 +358,15 @@ const HELP_ARTICLES = [
           "My Settings remains user-specific and covers personal preferences such as display currency, number/date/time formats, time zone, appearance, and saved license views.",
           "Appearance in My Settings also has a per-user option to show or hide the Portfolio overview in the sidebar (shown by default).",
           "Admin Settings > General > Sign-in Sessions sets how many minutes without activity sign everyone out (30 by default, 5 to 1440). A new value applies to everyone straight away, so lowering it can sign out people who are currently signed in. The minimum password length (12 characters by default) is a server-wide setting that an administrator changes through the settings API; it has no screen.",
+          "Admin Settings > General > Archive Mode turns LicenseTrack into a record of finished purchases. Licenses, documents, contracts, CSV import and export, reports, backups and the audit log keep working. Alert emails, the bell and the Notifications page stop, and Sourcing, Pending Orders and Renewals are hidden; old links to them open License Overview. No license shows as Expiring: it is Active until its end date and Expired after it, without the red warning. Link Existing Successor stays, so a new term can still follow the old one. Email Supplier still opens your own mail program.",
+          "Archive mode can only be turned on when no sourcing request, pending order or renewal is open; LicenseTrack lists what is still open. Turning it off brings everything back, including the previous email setting. Alerts start again, and LicenseTrack may send a large batch of emails for everything that is now due.",
         ],
       },
       {
         heading: "Things to know",
         bullets: [
           "At least one active local admin must always exist.",
+          "Restoring a backup made before archive mode was turned on turns it off again, and alerts start again.",
           "The first admin is the protected break-glass admin.",
           "Each login has its own session. Logout and inactivity expiry revoke that session without signing out other devices. Browser tabs share activity, including panel scrolling. Upgrading from a version before 1.1.22 requires existing browser sessions to sign in again.",
           "SMTP passwords and OIDC client secrets are stored encrypted and returned as masked placeholders.",

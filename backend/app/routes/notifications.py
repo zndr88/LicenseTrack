@@ -31,6 +31,8 @@ DbSession = Annotated[AsyncSession, Depends(get_db)]
 async def get_notifications(db: DbSession, current_user: CurrentUser) -> list[NotificationItem]:
     """Return aggregated license alerts sorted by severity then date."""
     gs = await get_global_settings(db)
+    if gs is not None and gs.archive_mode:
+        return []
     mandatory_fields = gs.mandatory_fields if gs and gs.mandatory_fields else {}
     expiry_window_days = (
         gs.notification_days if gs and gs.notification_days and 1 <= gs.notification_days <= 365 else 90

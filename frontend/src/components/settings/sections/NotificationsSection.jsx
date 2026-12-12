@@ -5,8 +5,11 @@ import { allowedEmailDomain, parseIntegerInput } from "../../../utils/validation
 import { notificationsSaveSchema } from "../../../utils/settingsSchemas.js";
 import { SectionHeader, SectionSaveButton } from "../SectionShared.jsx";
 import FieldLabel from "../../ui/FieldLabel.jsx";
+import { ArchiveModeInactiveNotice } from "./ArchiveModeSection.jsx";
+import { useArchiveMode } from "../../../hooks/useArchiveMode.js";
 
 export default function NotificationsSection({ isOpen, isDirty, onToggle, markDirty, clearDirty, globalSettings, setGlobalSettings, onError, onToast, navGuard }) {
+  const archiveMode = useArchiveMode();
   const [saving, setSaving] = useState(false);
   const [domainInput, setDomainInput] = useState("");
 
@@ -52,6 +55,7 @@ export default function NotificationsSection({ isOpen, isDirty, onToggle, markDi
       <SectionHeader sectionKey="notifications" icon="bell" title="Notifications" description="Alert windows and report recipients (global)" iconColor="var(--orange)" isOpen={isOpen} isDirty={isDirty} onToggle={onToggle} />
       <div className={`setsec-body${isOpen ? " open" : ""}`}>
         <div className="setsec-inner">
+          {archiveMode && <ArchiveModeInactiveNotice what="These alert settings" />}
           <div className="set-section-stack">
             <div className="fr">
               <div className="fg">

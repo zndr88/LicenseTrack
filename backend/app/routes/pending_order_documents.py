@@ -15,12 +15,18 @@ from app.models.user import User
 from app.models.sourcing import SourcingItem
 from app.schemas.document import ProcurementDocumentResponse
 from app.services import storage
+from app.services.archive_mode import require_procurement_enabled
 from app.services.audit_contracts import format_document_amendment_detail
 from app.services.audit_service import log_event
 from app.services.document_availability_service import get_document_storage_base, with_file_availability
 from app.services.pending_order_service import get_pending_order_or_404
 
-router = APIRouter(prefix="/api/pending-orders", tags=["pending-orders"])
+router = APIRouter(
+    prefix="/api/pending-orders",
+    tags=["pending-orders"],
+    # Writes are refused in archive mode; reads stay open.
+    dependencies=[Depends(require_procurement_enabled)],
+)
 logger = logging.getLogger(__name__)
 
 DbSession = Annotated[AsyncSession, Depends(get_db)]

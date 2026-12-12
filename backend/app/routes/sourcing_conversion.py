@@ -9,6 +9,7 @@ from app.models.sourcing import SourcingStatus
 from app.models.user import User
 from app.schemas.license import LicenseResponse
 from app.schemas.pending_order import ConvertSourcingItemRequest, PendingOrderResponse
+from app.services.archive_mode import require_procurement_enabled
 from app.services.draft_document_service import draft_document_transaction
 from app.services.audit_service import diff_fields, log_event
 from app.services.document_availability_service import get_document_storage_base
@@ -22,7 +23,12 @@ from app.services.sourcing_service import (
     load_sourcing_conversion_order,
 )
 
-router = APIRouter(prefix="/api/sourcing", tags=["sourcing"])
+router = APIRouter(
+    prefix="/api/sourcing",
+    tags=["sourcing"],
+    # Writes are refused in archive mode; reads stay open.
+    dependencies=[Depends(require_procurement_enabled)],
+)
 
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 
