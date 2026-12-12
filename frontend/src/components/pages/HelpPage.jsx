@@ -357,7 +357,7 @@ const HELP_ARTICLES = [
           "Reference data uses canonical IDs and keeps display-name mirrors synchronized for compatibility. Names and aliases are normalized for matching; viewer department access uses canonical cost-centre assignments while preserving the existing name-based API shape.",
           "My Settings remains user-specific and covers personal preferences such as display currency, number/date/time formats, time zone, appearance, and saved license views.",
           "Appearance in My Settings also has a per-user option to show or hide the Portfolio overview in the sidebar (shown by default).",
-          "The session timeout (30 minutes by default) and the minimum password length (12 characters by default) are server-wide settings stored in the global settings; an administrator changes them through the settings API. They have no screen in My Settings or Admin Settings.",
+          "Admin Settings > General > Sign-in Sessions sets how many minutes without activity sign everyone out (30 by default, 5 to 1440). A new value applies to everyone straight away, so lowering it can sign out people who are currently signed in. The minimum password length (12 characters by default) is a server-wide setting that an administrator changes through the settings API; it has no screen.",
         ],
       },
       {

@@ -113,3 +113,16 @@ def test_global_settings_update_smtp_encryption_accepts_supported_modes(mode):
 def test_global_settings_update_smtp_encryption_rejects_unknown_mode():
     with pytest.raises(ValidationError):
         GlobalSettingsUpdate(smtp_encryption="startTLS")
+
+
+# ── session_timeout ──────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("value", [5, 30, 1440])
+def test_global_settings_update_session_timeout_accepts_range(value):
+    assert GlobalSettingsUpdate(session_timeout=value).session_timeout == value
+
+
+@pytest.mark.parametrize("value", [0, 4, 1441])
+def test_global_settings_update_session_timeout_rejects_outside_range(value):
+    with pytest.raises(ValidationError):
+        GlobalSettingsUpdate(session_timeout=value)
