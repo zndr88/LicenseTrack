@@ -16,13 +16,19 @@ from app.schemas.sourcing import (
     SourcingQuoteDocumentResponse,
 )
 from app.services import storage
+from app.services.archive_mode import require_procurement_enabled
 from app.services.audit_service import log_event
 from app.services.document_availability_service import get_document_storage_base, with_file_availability
 from app.services.sourcing_service import (
     get_sourcing_request_or_404,
 )
 
-router = APIRouter(prefix="/api/sourcing", tags=["sourcing"])
+router = APIRouter(
+    prefix="/api/sourcing",
+    tags=["sourcing"],
+    # Writes are refused in archive mode; reads stay open.
+    dependencies=[Depends(require_procurement_enabled)],
+)
 logger = logging.getLogger(__name__)
 
 DbSession = Annotated[AsyncSession, Depends(get_db)]

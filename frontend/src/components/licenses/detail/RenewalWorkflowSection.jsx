@@ -5,6 +5,7 @@ import { formatDate } from "../../../utils/formatting.js";
 import Icon from "../../ui/Icon.jsx";
 import { useRenewalPanelModel } from "./useRenewalPanelModel.js";
 import { isRenewalActionEligible } from "../../../utils/renewalBundle.js";
+import { useArchiveMode } from "../../../hooks/useArchiveMode.js";
 
 // PO bundles at or below this size stay expanded; larger ones start collapsed.
 const BUNDLE_COLLAPSE_THRESHOLD = 8;
@@ -30,6 +31,9 @@ export default function RenewalWorkflowSection({
   setToast,
   onDismiss,
 }) {
+  // Archive mode starts no renewals; linking a next term that is already
+  // recorded stays, because it starts no workflow.
+  const archiveMode = useArchiveMode();
   const { poSiblings, bundleCount, actionDays } = useRenewalPanelModel({ license, allLicenses, globalSettings });
   const [initiatingRenewal, setInitiatingRenewal] = useState(false);
   const [unlinkingSuccessor, setUnlinkingSuccessor] = useState(false);
@@ -64,10 +68,13 @@ export default function RenewalWorkflowSection({
   const canStartRenewal = isRenewableLicense(license);
   const canLinkExistingSuccessor = Boolean(license.publisherName?.trim());
   const isWithinActionWindow = isRenewalActionEligible(license, actionDays);
-  const showWorkflowBox = isWithinActionWindow &&
+  const workflowEligible = isWithinActionWindow &&
     license.lifecycleStatus !== "pending_renewal" && !license.renewedToId &&
     !license.retired && !license.retirementScheduled && canStartRenewal;
-  const hasRenewalContent = showWorkflowBox ||
+  // Archive mode keeps only the link to an already recorded next term.
+  const showWorkflowBox = workflowEligible && !archiveMode;
+  const showArchiveLinkBox = workflowEligible && archiveMode && perms.canEdit && canLinkExistingSuccessor;
+  const hasRenewalContent = showWorkflowBox || showArchiveLinkBox ||
     Boolean(license.renewedToId && ["active", "expiring", "expired", "renewed"].includes(exp.status)) ||
     license.lifecycleStatus === "pending_renewal" ||
     Boolean(license.renewedFromId);
@@ -105,6 +112,17 @@ export default function RenewalWorkflowSection({
         </button>
       )}
       {/* Renewal Workflow box */}
+      {showArchiveLinkBox && (
+        <div className="dp-neutral-box">
+          <div>
+            <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text-2)" }}>Next term</div>
+            <div className="dp-toggle-desc">If the next term is already recorded, link it to keep the history connected.</div>
+          </div>
+          <button type="button" className="btn btn-g btn-sm" onClick={onLinkExistingSuccessor}>
+            <Icon name="arrow-right" size={12} /> Link Existing Successor
+          </button>
+        </div>
+      )}
       {showWorkflowBox && (
         <div className="dp-purple-box" style={{ paddingTop: 12, paddingBottom: 12 }}>
           <div className="dp-renewal-title">

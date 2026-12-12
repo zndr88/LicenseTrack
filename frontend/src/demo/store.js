@@ -1,5 +1,6 @@
 import {
   buildLicense, buildSeedData, computeExpirationStatus, computeSupportDaysRemaining, computeSupportStatus,
+  NOTIFICATION_DAYS,
 } from "./fixtures.js";
 import {
   applyIncludedSupportDefaults,
@@ -87,6 +88,7 @@ const DEFAULT_GLOBAL_SETTINGS = {
     budgetOwnerEmail: true,
   },
   session_timeout: 30,
+  archive_mode: false,
   password_min_length: 12,
   storage_path: "",
   notification_days: 30,
@@ -159,6 +161,25 @@ export function nextId() {
 export function decorateLicense(license) {
   withDefaultMaintenanceCoverage(license);
   syncLicensePoLine(license);
+  applyDerivedStatus(license);
+  license.updatedAt = new Date().toISOString();
+  return license;
+}
+
+/**
+ * Mirrors backend/app/services/archive_mode.py alert_window_days: archive mode
+ * has no expiry window, so no license or support term is Expiring.
+ */
+function alertWindowDays() {
+  return store.globalSettings.archive_mode ? -1 : NOTIFICATION_DAYS;
+}
+
+/** Re-derive every license's status, e.g. after archive mode is switched. */
+export function refreshDerivedStatuses() {
+  store.licenses.forEach(applyDerivedStatus);
+}
+
+function applyDerivedStatus(license) {
   license.daysUntilExpiry = daysUntil(license.endDate);
   const successor = license.renewedToId == null
     ? null
@@ -171,11 +192,41 @@ export function decorateLicense(license) {
     successorStartDate: successor?.startDate ?? null,
     startDate: license.startDate,
     endDate: license.endDate,
+    notificationDays: alertWindowDays(),
   });
   license.supportDaysRemaining = computeSupportDaysRemaining(license);
-  license.supportStatus = computeSupportStatus(license);
-  license.updatedAt = new Date().toISOString();
-  return license;
+  license.supportStatus = computeSupportStatus(license, alertWindowDays());
+}
+
+export const ARCHIVE_MODE_DETAIL = "Archive mode is on. Sourcing, orders and renewals are turned off.";
+
+const ARCHIVE_REFUSED_PATHS = [
+  /^\/api\/sourcing(\/|$)/,
+  /^\/api\/pending-orders(\/|$)/,
+  /^\/api\/licenses\/\d+\/(initiate-renewal|support-renewal)$/,
+  /^\/api\/licenses\/renewal-bundle\/initiate$/,
+];
+
+/**
+ * Mirrors backend require_procurement_enabled: in archive mode, sourcing,
+ * pending-order and renewal-starting writes are refused; reads stay open.
+ * Returns the refusal message, or null.
+ */
+export function archiveModeRefusal(method, pathname) {
+  if (!store.globalSettings.archive_mode || method === "GET") return null;
+  return ARCHIVE_REFUSED_PATHS.some((pattern) => pattern.test(pathname)) ? ARCHIVE_MODE_DETAIL : null;
+}
+
+/** Mirrors backend ensure_archive_mode_allowed: the message, or null when allowed. */
+export function archiveModeBlockedBy() {
+  const counts = {
+    "sourcing requests": (store.sourcingRequests ?? []).filter((request) => request.status === "sourcing").length,
+    "sourcing items": store.sourcingItems.filter((item) => item.status === "sourcing" && item.sourcingRequestId == null).length,
+    "pending orders": store.pendingOrders.filter((order) => ["pending", "invoice_received"].includes(order.status)).length,
+    "renewals in progress": store.licenses.filter((license) => license.lifecycleStatus === "pending_renewal" && !license.isRetired).length,
+  };
+  const listed = Object.entries(counts).filter(([, count]) => count > 0).map(([name, count]) => `${name}: ${count}`);
+  return listed.length ? `Finish or cancel open work before turning on archive mode (${listed.join(", ")}).` : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -541,6 +592,8 @@ const noticeSeverity = (days) => (days <= 7 ? "critical" : days <= 30 ? "warning
  * notice deadlines raise notice_due, and a record below 100% is incomplete.
  */
 export function computeNotifications() {
+  // Mirrors GET /api/notifications: archive mode raises no alerts.
+  if (store.globalSettings.archive_mode) return [];
   const rank = { critical: 0, warning: 1, info: 2 };
   const threshold = 100;
   const expiryWindow = store.globalSettings.notification_days ?? 90;

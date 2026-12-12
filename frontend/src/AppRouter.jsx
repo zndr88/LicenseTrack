@@ -12,6 +12,8 @@ import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import PageErrorFallback from "./components/PageErrorFallback.jsx";
 import LicensesPage from "./components/pages/LicensesPage.jsx";
 import { createManualEntryData } from "./constants/licenseData.js";
+import { useArchiveMode } from "./hooks/useArchiveMode.js";
+import { DEFAULT_PAGE, isPageAvailable } from "./utils/appRoutes.js";
 
 const InvoiceConfirmModal = lazy(() => import("./components/licenses/InvoiceConfirmModal.jsx"));
 const RenewalWorkbenchPage = lazy(() => import("./components/pages/RenewalWorkbenchPage.jsx"));
@@ -28,7 +30,7 @@ const HelpPage = lazy(() => import("./components/pages/HelpPage.jsx"));
 const renderPageError = (props) => <PageErrorFallback {...props} />;
 
 export default function AppRouter({
-  page,
+  page: requestedPage,
   setPage,
   perms,
   currentUser,
@@ -70,6 +72,9 @@ export default function AppRouter({
   handleSidebarStatsChange,
 }) {
   const queryClient = useQueryClient();
+  const archiveMode = useArchiveMode();
+  // App redirects a page hidden in archive mode; until then, show the default.
+  const page = isPageAvailable(requestedPage, archiveMode) ? requestedPage : DEFAULT_PAGE;
   // Runs `proceed` now, or after the user discards an unsaved license edit.
   const leaveLicenseEditThen = (proceed) => {
     if (!interceptLeave?.(proceed)) proceed();
@@ -96,8 +101,9 @@ export default function AppRouter({
             onFullView={handleFullView}
             statsVisible={statsVisible}
             onSetStatsVisible={setStatsVisible}
-            onNavigateToSourcing={(id) => leaveLicenseEditThen(() => { setPage("sourcing"); setHighlightSourcingId(id); })}
-            onNavigateToPendingOrder={(id) => leaveLicenseEditThen(() => { setPage("pending-orders"); setHighlightPendingOrderId(id); })}
+            // Archive mode hides these pages: history shows the record without a link.
+            onNavigateToSourcing={archiveMode ? undefined : (id) => leaveLicenseEditThen(() => { setPage("sourcing"); setHighlightSourcingId(id); })}
+            onNavigateToPendingOrder={archiveMode ? undefined : (id) => leaveLicenseEditThen(() => { setPage("pending-orders"); setHighlightPendingOrderId(id); })}
             onNavigateToContract={(id) => leaveLicenseEditThen(() => { setPage("contracts"); setOpenContractId(id); })}
             onCreateContract={handleCreateContract}
             interceptLeave={interceptLeave}

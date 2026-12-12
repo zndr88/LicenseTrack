@@ -14,6 +14,7 @@ from app.schemas.sourcing import (
     SourcingRequestResponse,
     SourcingRequestUpdate,
 )
+from app.services.archive_mode import require_procurement_enabled
 from app.services.audit_service import diff_fields, format_audit_detail, log_event
 from app.services.document_availability_service import get_document_storage_base
 from app.services.sourcing_service import (
@@ -32,7 +33,12 @@ from app.services.sourcing_service import (
 )
 from app.services.planned_successor_service import replace_planned_predecessors
 
-router = APIRouter(prefix="/api/sourcing", tags=["sourcing"])
+router = APIRouter(
+    prefix="/api/sourcing",
+    tags=["sourcing"],
+    # Writes are refused in archive mode; reads stay open.
+    dependencies=[Depends(require_procurement_enabled)],
+)
 
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 

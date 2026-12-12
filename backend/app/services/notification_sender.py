@@ -372,8 +372,11 @@ async def run_daily_notifications(db: AsyncSession) -> dict[str, Any]:
         return {"status": "conflict", "reason": "notification_run_in_progress"}
 
     await db.refresh(gs)
-    if not gs.smtp_host:
-        summary: dict[str, Any] = {"status": "skipped", "skipped": True, "reason": "smtp_not_configured"}
+    if gs.archive_mode:
+        # Archive mode overrides the email setting without changing it.
+        summary: dict[str, Any] = {"status": "skipped", "skipped": True, "reason": "archive_mode"}
+    elif not gs.smtp_host:
+        summary = {"status": "skipped", "skipped": True, "reason": "smtp_not_configured"}
     elif not gs.email_enabled:
         summary = {"status": "skipped", "skipped": True, "reason": "email_disabled"}
     else:
