@@ -1264,6 +1264,9 @@ export const routes = [
         }
         license.licenseType = value;
         normaliseLicenseTypeFields(license);
+      } else if (field === "licenseMetric") {
+        license.licenseMetric = value;
+        if (value !== "other") license.metricDescription = null;
       } else if (field === "maintenanceCoverage") {
         assertCoverageChangeAllowed(license, value);
         const previousCoverage = license.maintenanceCoverage;
@@ -1425,9 +1428,11 @@ export const routes = [
         endDate: "endDate" in updateData ? updateData.endDate : license.endDate,
         isRenewable: "isRenewable" in updateData ? updateData.isRenewable : license.isRenewable,
         typeDescription: "typeDescription" in updateData ? updateData.typeDescription : license.typeDescription,
+        licenseMetric: updateData.licenseMetric ?? license.licenseMetric,
+        metricDescription: "metricDescription" in updateData ? updateData.metricDescription : license.metricDescription,
       };
       normaliseLicenseTypeFields(typeData);
-      for (const field of ["unitPrice", "totalPoPrice", "endDate", "isRenewable", "typeDescription"]) {
+      for (const field of ["unitPrice", "totalPoPrice", "endDate", "isRenewable", "typeDescription", "metricDescription"]) {
         if (typeData[field] !== license[field] || field in updateData) updateData[field] = typeData[field];
       }
       if (typeData.licenseType !== license.licenseType || "typeDescription" in (body ?? {})) {

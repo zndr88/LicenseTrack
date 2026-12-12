@@ -180,6 +180,13 @@ FIELDS: tuple[CsvField, ...] = (
         frontend_key="licenseMetric",
     ),
     CsvField(
+        "metric_description",
+        "metric_description",
+        update=True,
+        round_trip=True,
+        frontend_key="metricDescription",
+    ),
+    CsvField(
         "quantity",
         "quantity",
         aliases=("qty", "purchase_quantity"),

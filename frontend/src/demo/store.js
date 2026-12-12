@@ -239,12 +239,16 @@ export function archiveModeBlockedBy() {
 export const TYPE_DESCRIPTION_REQUIRED_DETAIL = "Add a type description for an Other license";
 export const TYPE_OTHER_NEEDS_EDIT_DETAIL = "To change a license into Other, use Edit and add a type description.";
 
-/** Keep isRenewable only on Service/Other, typeDescription only on Other, the supported license only on maintenance lines. */
+/** Keep isRenewable only on Service/Other, typeDescription only on Other, metricDescription only on the Other metric, the supported license only on maintenance lines. */
 export function normaliseTypeOptInFields(data) {
   if ("isRenewable" in data && !isRenewalOptInLicenseType(data.licenseType)) data.isRenewable = null;
   if ("typeDescription" in data) {
     const description = String(data.typeDescription ?? "").trim();
     data.typeDescription = data.licenseType === "other" && description ? description : null;
+  }
+  if ("metricDescription" in data) {
+    const description = String(data.metricDescription ?? "").trim();
+    data.metricDescription = data.licenseMetric === "other" && description ? description : null;
   }
   if ("maintenanceParentLicenseId" in data && data.licenseType !== "maintenance") {
     data.maintenanceParentLicenseId = null;
@@ -2347,6 +2351,7 @@ function buildPendingOrderItemLicenseData(formData, item, oldLicense, submittedF
     data.notes = null;
     data.licenseType = oldLicense.licenseType;
     data.licenseMetric = oldLicense.licenseMetric;
+    data.metricDescription = oldLicense.metricDescription ?? null;
     if (oldLicense.licenseType === "maintenance") data.parentLicenseId = oldLicense.parentLicenseId;
     if (oldLicense.skuCode) data.skuCode = oldLicense.skuCode;
     // Only a single-predecessor line inherits allocation fields. Explicit
@@ -2439,6 +2444,7 @@ export function createRenewalSuccessorFromSourcingItem(sourcingItem, licenseData
   if (oldLic.licenseType === "maintenance") {
     data.licenseType = oldLic.licenseType;
     data.licenseMetric = oldLic.licenseMetric;
+    data.metricDescription = oldLic.metricDescription ?? null;
     data.parentLicenseId = oldLic.parentLicenseId;
   }
   const successorType = data.licenseType ?? oldLic.licenseType;

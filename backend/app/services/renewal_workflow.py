@@ -187,6 +187,9 @@ def build_pending_order_item_license_data(
     apply_fallback("portal_url", item.portal_url, getattr(old_license, "portal_url", None))
     apply_fallback("is_renewable", item.is_renewable, getattr(old_license, "is_renewable", None))
     apply_fallback("type_description", item.type_description, getattr(old_license, "type_description", None))
+    # Sourcing lines have no metric description; the previous term's carries over
+    # and is dropped again if the new metric is not Other.
+    apply_fallback("metric_description", getattr(old_license, "metric_description", None))
     apply_fallback("quantity", item.quantity, getattr(old_license, "quantity", None))
     apply_fallback("quantity_per_unit", item.quantity_per_unit, getattr(old_license, "quantity_per_unit", None))
     apply_fallback("sku_code", item.sku_code, getattr(old_license, "sku_code", None))

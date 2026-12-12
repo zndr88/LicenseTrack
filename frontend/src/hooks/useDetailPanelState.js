@@ -24,7 +24,7 @@ import { useDetailSectionLink } from "./useDetailSectionLink.js";
 import { loadOpenSections, saveOpenSections } from "../utils/detailSectionMemory.js";
 import { buildCustomFieldValuePayload, customFieldValueMap } from "../utils/customFieldFormValues.js";
 import { formatSecondaryContacts, parseSecondaryContacts } from "../utils/secondaryContacts.js";
-import { typeOptInPayload } from "../utils/licenseTypeRules.js";
+import { metricDescriptionPayload, typeOptInPayload } from "../utils/licenseTypeRules.js";
 import { isMaintenanceParentType } from "../utils/maintenanceCoverage.js";
 import { coversConfirmMessage, maintenanceCandidate } from "../utils/maintenanceLinking.js";
 import { useAllLicenses } from "./useAllLicenses.js";
@@ -405,6 +405,7 @@ export function useDetailPanelState({
       ...fields,
       ...(switchingToMaintenance ? { parentLicenseId: Number(parentLicenseId) } : {}),
       ...typeOptInPayload(fields),
+      ...metricDescriptionPayload(fields),
       invoiceNumbers: normaliseInvoiceNumbers(fields.invoiceNumbers ?? []),
       purchaseDate: fields.purchaseDate || null,
       secondaryContacts: parseSecondaryContacts(fields.secondaryContacts),
@@ -450,6 +451,7 @@ export function useDetailPanelState({
       costCentre: license.costCentre || "",
       licenseType: license.licenseType || "",
       licenseMetric: license.licenseMetric || "",
+      metricDescription: license.metricDescription || "",
       portalUrl: license.portalUrl || "",
       isRenewable: license.isRenewable ?? false,
       typeDescription: license.typeDescription || "",

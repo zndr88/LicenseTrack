@@ -404,6 +404,8 @@ export default function LicenseTableRowCells({
         return <td key="portalUrl" className="lp-td">{license.portalUrl || "-"}</td>;
       case "typeDescription":
         return <td key="typeDescription" className="lp-td">{license.typeDescription || "-"}</td>;
+      case "metricDescription":
+        return <td key="metricDescription" className="lp-td">{license.metricDescription || "-"}</td>;
       case "isRenewable":
         return <td key="isRenewable" className="lp-td">{renewableLabel(license) || "-"}</td>;
       case "notes":

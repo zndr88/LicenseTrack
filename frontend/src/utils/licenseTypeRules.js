@@ -49,6 +49,19 @@ export function typeOptInPayload(data) {
   };
 }
 
+/** The metric description travels only with the Other metric; blank means none. */
+export function metricDescriptionPayload(data) {
+  const description = String(data?.metricDescription ?? "").trim();
+  return { metricDescription: data?.licenseMetric === "other" && description ? description : null };
+}
+
+/** "Other / Unknown: <description>" for Other with a description, else the metric label. */
+export function licenseMetricLabel(metrics, licenseMetric, metricDescription) {
+  if (!licenseMetric) return null;
+  const label = metrics.find((metric) => metric.value === licenseMetric)?.label || licenseMetric;
+  return licenseMetric === "other" && metricDescription ? `${label}: ${metricDescription}` : label;
+}
+
 /** Registry/detail badge for included support on perpetual/OEM/freeware records. */
 export function supportStatusBadge(license) {
   const days = license?.supportDaysRemaining;

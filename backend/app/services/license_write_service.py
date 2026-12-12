@@ -58,6 +58,7 @@ from app.services.license_service import (
     TYPE_DESCRIPTION_REQUIRED_DETAIL,
     TYPE_OTHER_NEEDS_EDIT_DETAIL,
     is_non_expiring_license_type,
+    normalise_metric_description,
     normalise_type_opt_in_fields,
     type_description_missing,
     validate_term_date_order,
@@ -291,7 +292,7 @@ def _parse_procurement_milestone_datetime(value: str) -> datetime:
 
 
 def normalise_license_type_fields(data: dict) -> None:
-    """Apply persisted field invariants determined solely by license type."""
+    """Apply persisted field invariants determined by license type and metric."""
     license_type = data.get("license_type")
     if license_type == LicenseType.freeware:
         data["unit_price"] = ""
@@ -509,9 +510,11 @@ async def apply_license_update(
         "end_date": update_data.get("end_date", license_obj.end_date),
         "is_renewable": update_data.get("is_renewable", license_obj.is_renewable),
         "type_description": update_data.get("type_description", license_obj.type_description),
+        "license_metric": update_data.get("license_metric", license_obj.license_metric),
+        "metric_description": update_data.get("metric_description", license_obj.metric_description),
     }
     normalise_license_type_fields(type_normalization_data)
-    for field in ("unit_price", "total_po_price", "end_date", "is_renewable", "type_description"):
+    for field in ("unit_price", "total_po_price", "end_date", "is_renewable", "type_description", "metric_description"):
         if type_normalization_data[field] != getattr(license_obj, field) or field in update_data:
             update_data[field] = type_normalization_data[field]
     # Existing Other rows without a description stay valid until the type or
@@ -726,6 +729,11 @@ async def apply_license_field_patch(
         setattr(license_obj, snake_field, parsed_value)
     elif field in DATETIME_PATCH_FIELDS:
         setattr(license_obj, snake_field, _parse_procurement_milestone_datetime(value) if value else None)
+    elif field == "licenseMetric":
+        metric_data = {"license_metric": value, "metric_description": license_obj.metric_description}
+        normalise_metric_description(metric_data)
+        license_obj.license_metric = value
+        license_obj.metric_description = metric_data["metric_description"]
     elif field == "licenseType":
         await _snapshot_included_support_before_type_change(db, license_obj, value)
         apply_license_type_patch(license_obj, value)
