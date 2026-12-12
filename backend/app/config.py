@@ -6,6 +6,9 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "sqlite+aiosqlite:///./licenses.db"
     STORAGE_PATH: str = "./storage"
+    # Company stylesheet served at /custom.css. Empty means custom.css beside
+    # the storage folder (for example /data/custom.css in the container).
+    CUSTOM_CSS_PATH: str = ""
     JWT_SECRET: str = ""
     TOKEN_EXPIRY: int = 1440  # minutes; default 24h
     CORS_ORIGINS: str = "http://localhost:5173"
