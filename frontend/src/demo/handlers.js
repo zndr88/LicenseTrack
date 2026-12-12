@@ -943,10 +943,17 @@ export const routes = [
     // Mirrors GlobalSettingsUpdate validation of the 1.1.24 fields
     // (backend/app/schemas/settings.py): public_base_url is an http(s) address
     // without a trailing slash; high_value_thresholds maps 3-letter currency
-    // codes to amounts and a blank amount removes that currency.
+    // codes to amounts and a blank amount removes that currency;
+    // session_timeout is a whole number of minutes from 5 to 1440.
     method: "PUT", pattern: /^\/api\/settings\/global$/,
     handler: async ({ body }) => {
       const update = { ...(body ?? {}) };
+      if (update.session_timeout != null) {
+        const minutes = Number(update.session_timeout);
+        if (!Number.isInteger(minutes) || minutes < 5 || minutes > 1440) {
+          return { data: null, error: "session_timeout must be a whole number from 5 to 1440." };
+        }
+      }
       if (update.public_base_url != null) update.public_base_url = normalizeDemoPublicBaseUrl(update.public_base_url);
       if (update.high_value_thresholds != null) {
         update.high_value_thresholds = normalizeDemoHighValueThresholds(update.high_value_thresholds);

@@ -30,6 +30,16 @@ export function useAuth({ sessionTimeout, showToast }) {
   const lastRefreshAttemptRef = useRef(Date.now());
   const nextRefreshRef = useRef(0);
   const refreshInFlightRef = useRef(false);
+  const lastTimeoutSettingRef = useRef(sessionTimeout);
+
+  // The session response sets the timeout at sign-in. When the setting changes
+  // later in this tab (loaded or saved by an admin), it takes over, so a new
+  // value applies without a reload. The server applies it to every session.
+  useEffect(() => {
+    if (lastTimeoutSettingRef.current === sessionTimeout) return;
+    lastTimeoutSettingRef.current = sessionTimeout;
+    if (Number.isInteger(sessionTimeout) && sessionTimeout > 0) setAuthoritativeTimeout(sessionTimeout);
+  }, [sessionTimeout]);
 
   const handleSessionTimeout = useCallback(async () => {
     void logoutSession();
