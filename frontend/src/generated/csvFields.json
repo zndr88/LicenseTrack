@@ -23,6 +23,7 @@
     "maintenanceQuantity": "maintenance_quantity",
     "maintenanceStartDate": "maintenance_start_date",
     "maintenanceUnitPrice": "maintenance_unit_price",
+    "metricDescription": "metric_description",
     "notes": "notes",
     "noticeDate": "notice_date",
     "parentLicenseRefs": "parent_license_refs",

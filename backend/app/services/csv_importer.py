@@ -20,7 +20,7 @@ from typing import Optional
 
 import logging
 
-from app.models.license import MaintenancePricingBasis
+from app.models.license import LicenseMetric, MaintenancePricingBasis
 from app.services.csv_fields import header_map as _registry_header_map
 from app.services.csv_fields import normalise_header
 from app.services.csv_fields import ignored_headers as _registry_ignored_headers
@@ -69,16 +69,7 @@ _VALID_LICENSE_TYPES = {
 }
 
 
-_VALID_LICENSE_METRICS = {
-    "per_user",
-    "per_device",
-    "per_cpu",
-    "per_core",
-    "site",
-    "concurrent",
-    "enterprise",
-    "other",
-}
+_VALID_LICENSE_METRICS = {metric.value for metric in LicenseMetric}
 
 _VALID_MAINTENANCE_COVERAGE = {
     "unknown",
@@ -169,6 +160,7 @@ class ParsedRow:
     secondary_contacts: list[str] = field(default_factory=list)
     is_renewable: Optional[bool] = None
     type_description: Optional[str] = None
+    metric_description: Optional[str] = None
     # PO line number requested by the file; honoured for new records only
     # when free (po_line_service decides).
     po_line_number: Optional[int] = None
@@ -454,12 +446,41 @@ _LICENSE_METRIC_VALUE_ALIASES: dict[str, str] = {
     "microsoft_server_core": "per_core",
     "microsoft_server_management_core": "per_core",
     "server_management_core": "per_core",
-    "core_points": "per_core",
     "processor": "per_cpu",
-    "processor_points": "per_cpu",
+    "server": "per_server",
+    "per_installation": "install",
+    "installation": "install",
+    "node_locked": "install",
+    "node_lock": "install",
+    "named_installation": "install",
+    "points_credits": "points",
+    "credits": "points",
+    "core_points": "points",
+    "processor_points": "points",
     "custom_metric": "other",
     "unknown": "other",
 }
+
+
+def _cal_metric(normalised: str) -> str | None:
+    """Recognise any wording that says CAL plus exactly one of user or device."""
+    text = normalised.replace("client_access_license", "cal")
+    words = set(text.split("_"))
+    if not words & {"cal", "cals"}:
+        return None
+    user, device = bool(words & {"user", "users"}), bool(words & {"device", "devices"})
+    if user == device:  # neither or both: do not guess
+        return None
+    return "user_cal" if user else "device_cal"
+
+
+def _normalise_license_metric(raw: str) -> str:
+    """Map a metric value or label to a LicenseMetric value; unknown text stays as it is."""
+    normalised = _normalise_enum_value(raw)
+    metric = _LICENSE_METRIC_VALUE_ALIASES.get(normalised, normalised)
+    if metric in _VALID_LICENSE_METRICS:
+        return metric
+    return _cal_metric(normalised) or metric
 
 _LICENSE_TYPE_FILLER_TOKENS = {"license", "type", "set", "plan", "a", "an", "the"}
 
@@ -642,8 +663,7 @@ def _parse_row(
         license_type = ""
         has_enum_error = True
 
-    license_metric = _normalise_enum_value(_field_text(data, "license_metric"))
-    license_metric = _LICENSE_METRIC_VALUE_ALIASES.get(license_metric, license_metric)
+    license_metric = _normalise_license_metric(_field_text(data, "license_metric"))
     if license_metric and license_metric not in _VALID_LICENSE_METRICS:
         errors.append(f"Unrecognised license_metric {license_metric!r}; correct the value or remove the column")
         license_metric = ""
@@ -735,6 +755,7 @@ def _parse_row(
     type_description = _field_text(data, "type_description")[:255] or None
     if license_type == "other" and not type_description:
         warnings.append("Other rows should have a type_description; add one when the record is next edited")
+    metric_description = _field_text(data, "metric_description")[:255] or None
     po_line_number = _parse_po_line_number(_field_text(data, "po_line_number"), warnings)
 
     maintenance_coverage_raw = _normalise_maintenance_coverage_value(_field_text(data, "maintenance_coverage"))
@@ -843,6 +864,7 @@ def _parse_row(
         portal_url=portal_url,
         is_renewable=is_renewable,
         type_description=type_description,
+        metric_description=metric_description,
         po_line_number=po_line_number,
         maintenance_coverage=maintenance_coverage,
         maintenance_start_date=maintenance_start_date_str,

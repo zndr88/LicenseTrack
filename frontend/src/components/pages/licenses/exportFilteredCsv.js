@@ -120,6 +120,7 @@ export function exportFilteredCsv(rows, columns, locale, displayCurrency, allLic
         case "portalUrl": return l.portalUrl ?? "";
         case "isRenewable": return renewableLabel(l);
         case "typeDescription": return l.typeDescription ?? "";
+        case "metricDescription": return l.metricDescription ?? "";
         case "notes": return l.notes ?? "";
         case "docs": return String(l.documentCount ?? 0);
         case "expiration": return l.expiration?.label ?? l.expiration?.status ?? "";

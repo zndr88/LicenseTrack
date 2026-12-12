@@ -97,6 +97,7 @@ const STATIC_SORT_ACCESSORS = {
   purchaseDate: (license) => dateOnlyValue(license.purchaseDate),
   portalUrl: (license) => license.portalUrl ?? null,
   typeDescription: (license) => license.typeDescription ?? null,
+  metricDescription: (license) => license.metricDescription ?? null,
   isRenewable: (license) => renewableLabel(license) || null,
   notes: (license) => license.notes ?? null,
   docs: (license) => finiteNumber(license.documentCount ?? 0),

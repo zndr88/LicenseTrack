@@ -26,6 +26,7 @@ import InvoiceNumberRows from "../InvoiceNumberRows.jsx";
 import LicenseTypeLabel from "../LicenseTypeLabel.jsx";
 import FieldLabel from "../../ui/FieldLabel.jsx";
 import CalculatedLineTotal from "../CalculatedLineTotal.jsx";
+import MetricDescriptionField from "../MetricDescriptionField.jsx";
 
 /**
  * Full-panel edit form shown when editingLicense is true.
@@ -207,6 +208,8 @@ export default function LicenseEditForm({
           </select>
         </div>
       </div>
+      <MetricDescriptionField idPrefix="license-edit" licenseMetric={editFields.licenseMetric} value={editFields.metricDescription}
+        onChange={(value) => setEditFields((p) => ({ ...p, metricDescription: value }))} />
       {switchingToMaintenance && (
         <div className="fg">
           <span className="fg-label">Maintenance for</span>

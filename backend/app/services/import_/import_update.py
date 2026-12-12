@@ -121,14 +121,19 @@ async def apply_import_update(
         license_obj.is_renewable = row.is_renewable
     if row.type_description:
         license_obj.type_description = row.type_description
+    if row.metric_description:
+        license_obj.metric_description = row.metric_description
     type_fields = {
         "license_type": license_obj.license_type,
         "is_renewable": license_obj.is_renewable,
         "type_description": license_obj.type_description,
+        "license_metric": license_obj.license_metric,
+        "metric_description": license_obj.metric_description,
     }
     normalise_type_opt_in_fields(type_fields)
     license_obj.is_renewable = type_fields["is_renewable"]
     license_obj.type_description = type_fields["type_description"]
+    license_obj.metric_description = type_fields["metric_description"]
     if row.external_ref:
         license_obj.external_ref = row.external_ref
 
