@@ -32,12 +32,21 @@ contracts will be called out under a **Breaking** heading in future releases.
   open. Through the API, sourcing, pending-order and renewal-starting changes are
   refused with status 409 while it is on. See "Archive mode" in the settings
   guide.
+- Five license metrics: User CAL, Device CAL, Per Server, Per Installation
+  (node-locked) and Points / Credits. A license with the Other / Unknown metric
+  can have a short **Metric Description**, shown in License Details, the
+  registry and CSV export and import. Going back to 1.2.2 after a license uses a
+  new metric needs the backup taken before the upgrade.
 
 ### Changed
 
 - The global settings API now accepts a `session_timeout` from 5 to 1440
   minutes. A value already stored outside this range keeps working until it is
   changed.
+- CSV import now reads Core Points and Processor Points as Points / Credits
+  instead of Per Core and Per CPU. It also recognises wordings such as
+  "Microsoft User CAL" or "Device Client Access License", and Node Locked or
+  Credits.
 
 ### Fixed
 

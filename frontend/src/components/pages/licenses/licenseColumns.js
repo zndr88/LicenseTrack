@@ -24,6 +24,7 @@ export const COLUMN_DEFS = [
   { key: "typeDescription", label: "Type Description", width: 170, group: "standard", defaultVisible: false },
   { key: "isRenewable", label: "Renewable", settingsLabel: "Renewable (Service / Other)", width: 100, group: "standard", defaultVisible: false },
   { key: "licenseMetric", label: "Metric", settingsLabel: "License Metric", width: 110, group: "standard", defaultVisible: true, detailKey: "licenseMetric" },
+  { key: "metricDescription", label: "Metric Description", width: 170, group: "standard", defaultVisible: false },
   { key: "quantity", label: "Qty", settingsLabel: "Purchase Quantity", width: 70, group: "standard", defaultVisible: true, detailKey: "quantity" },
   { key: "effectiveQuantity", label: "Effective Qty", settingsLabel: "Effective Quantity", width: 110, group: "computed", defaultVisible: false, detailKey: "effectiveQuantity", computed: true },
   { key: "quantityPerUnit", label: "Qty / Unit", settingsLabel: "Quantity per Unit", width: 95, group: "standard", defaultVisible: false, detailKey: "quantityPerUnit" },

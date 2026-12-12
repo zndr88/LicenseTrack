@@ -132,6 +132,7 @@ async def build_license(
         "portal_url": row.portal_url,
         "is_renewable": row.is_renewable,
         "type_description": row.type_description,
+        "metric_description": row.metric_description,
         "quantity": row.quantity,
         "quantity_per_unit": row.quantity_per_unit or "1",
         "sku_code": row.sku_code,

@@ -29,6 +29,11 @@ export const LICENSE_METRICS = [
   { value: "site", label: "Site License" },
   { value: "concurrent", label: "Concurrent Users" },
   { value: "enterprise", label: "Enterprise-wide" },
+  { value: "user_cal", label: "User CAL" },
+  { value: "device_cal", label: "Device CAL" },
+  { value: "per_server", label: "Per Server" },
+  { value: "install", label: "Per Installation" },
+  { value: "points", label: "Points / Credits" },
   { value: "other", label: "Other / Unknown" },
 ];
 

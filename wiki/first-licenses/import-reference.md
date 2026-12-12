@@ -70,10 +70,10 @@ The **Contact Email** column holds the **Supplier Contact**: whoever you bought
 from. Files that use a **Supplier Contact** header, or the older **Publisher
 Contact** header, import into the same field.
 
-## Renewable and Type Description
+## Renewable, Type Description and Metric Description
 
-Registry exports include **Renewable** and **Type Description** columns, and
-both import back:
+Registry exports include **Renewable**, **Type Description** and
+**Metric Description** columns, and all three import back:
 
 - **Renewable** accepts `Yes` or `No` (also `true`/`false`, `y`/`n`, `1`/`0`).
   It is kept only for Service and Other rows and ignored for every other type.
@@ -82,6 +82,9 @@ both import back:
 - **Type Description** says what an Other purchase is, up to 255 characters. It
   is kept only for Other rows. An Other row without one still imports, with a
   warning to add a description when the record is next edited.
+- **Metric Description** says how an Other / Unknown metric is counted, up to
+  255 characters. It is kept only when the metric is Other / Unknown and is
+  optional.
 
 A one-off Service or Other row whose end date has already passed is retired by
 the next daily job after import.
@@ -143,10 +146,17 @@ LicenseTrack's labels. Common values are normalized during import: Software
 Subscription becomes Subscription, Software Maintenance becomes Maintenance,
 Software Baseline and Software become Perpetual, and Service becomes Service.
 Metric values such as Named User, SaaS User, Concurrent User, Device,
-Microsoft Server Core, Processor, and Processor Points also map to native
-LicenseTrack metrics. Custom Metric, Unknown, and Other map to
-**Other / Unknown** so uncommon metrics can be reviewed after import instead
-of blocking the file.
+Microsoft Server Core and Processor also map to native LicenseTrack metrics.
+Core Points, Processor Points and Credits map to **Points / Credits**; Node
+Locked and Installation map to **Per Installation**; Server maps to
+**Per Server**. Custom Metric, Unknown, and Other map to **Other / Unknown** so
+uncommon metrics can be reviewed after import instead of blocking the file.
+
+A metric that names a CAL and exactly one of user or device becomes
+**User CAL** or **Device CAL**, however it is written: "User CAL",
+"CAL (Device)", "Microsoft User CAL", "RDS Device CALs" or "User Client Access
+License" all work. A CAL that names neither, or both, is not guessed and needs
+a corrected value.
 
 Flexera-style boolean columns such as **Includes Maintenance**, **Purchase
 Includes Maintenance**, or **Purchase Includes Support** can map to

@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.license import LicenseType, MaintenanceCoverage
+from app.models.license import LicenseMetric, LicenseType, MaintenanceCoverage
 from app.models.license_ref_seq import LicenseRefSequence
 from app.services.money import MoneyParseError, parse_money
 from app.services.po_total_override_service import count_po_overrides_not_in_annual
@@ -139,16 +139,26 @@ def is_renewable_license(license_obj) -> bool:
 
 
 def normalise_type_opt_in_fields(data: dict) -> None:
-    """Keep ``is_renewable`` only on Service/Other and ``type_description`` only on Other."""
+    """Keep ``is_renewable`` only on Service/Other, ``type_description`` only on
+    Other, and ``metric_description`` only on the Other metric."""
     license_type = data.get("license_type")
     if "is_renewable" in data and license_type not in RENEWAL_OPT_IN_LICENSE_TYPES:
         data["is_renewable"] = None
     if "type_description" in data:
         description = str(data["type_description"] or "").strip()
         data["type_description"] = description if license_type == LicenseType.other and description else None
+    normalise_metric_description(data)
     # Sourcing lines only: a supported-license link belongs to maintenance lines.
     if "maintenance_parent_license_id" in data and license_type != LicenseType.maintenance:
         data["maintenance_parent_license_id"] = None
+
+
+def normalise_metric_description(data: dict) -> None:
+    """Keep ``metric_description`` only on the Other metric, trimmed; optional there."""
+    if "metric_description" not in data:
+        return
+    description = str(data["metric_description"] or "").strip()
+    data["metric_description"] = description if data.get("license_metric") == LicenseMetric.other and description else None
 
 
 def type_description_missing(license_type, type_description: str | None) -> bool:

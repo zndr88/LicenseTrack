@@ -54,6 +54,7 @@
     "maintenance_unit_price": "maintenance_unit_price",
     "manual_po_total": "po_total_override",
     "metric": "license_metric",
+    "metric_description": "metric_description",
     "notes": "notes",
     "notice_date": "notice_date",
     "notice_deadline": "notice_date",

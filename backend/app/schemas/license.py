@@ -93,6 +93,7 @@ class LicenseBase(BaseModel):
     portal_url: Optional[str] = None
     is_renewable: Optional[bool] = None
     type_description: Optional[str] = Field(default=None, max_length=255)
+    metric_description: Optional[str] = Field(default=None, max_length=255)
     notes: Optional[str] = None
     has_maintenance: bool = False
     maintenance_coverage: Optional[MaintenanceCoverage] = None
@@ -245,6 +246,7 @@ class LicenseUpdate(RequestModel):
     portal_url: Optional[str] = None
     is_renewable: Optional[bool] = None
     type_description: Optional[str] = Field(default=None, max_length=255)
+    metric_description: Optional[str] = Field(default=None, max_length=255)
     parent_license_id: Optional[int] = None
     maintenance_coverage: Optional[MaintenanceCoverage] = None
     notes: Optional[str] = None

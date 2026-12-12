@@ -5,7 +5,7 @@ import { formatCost, getEffectiveQuantity, getPoTotal } from "../../../utils/hel
 import { formatUnitPrice } from "../../../utils/formatting.js";
 import { formatQuantity } from "../../../utils/quantity.js";
 import { getLineAmount } from "../../../utils/lineAmount.js";
-import { INLINE_LICENSE_TYPE_HINT, inlineLicenseTypeOptions } from "../../../utils/licenseTypeRules.js";
+import { INLINE_LICENSE_TYPE_HINT, inlineLicenseTypeOptions, licenseMetricLabel } from "../../../utils/licenseTypeRules.js";
 import Icon from "../../ui/Icon.jsx";
 import DetailSectionHeader from "./DetailSectionHeader.jsx";
 import CustomFieldRows from "./CustomFieldRows.jsx";
@@ -69,9 +69,7 @@ export default function CommercialSection({
                   <span className="dp-field-label">License Metric</span>
                   <div style={{ display: "flex", alignItems: "center" }}>
                     <div className="val">
-                      {license.licenseMetric
-                        ? LICENSE_METRICS.find((m) => m.value === license.licenseMetric)?.label || license.licenseMetric
-                        : "—"}
+                      {licenseMetricLabel(LICENSE_METRICS, license.licenseMetric, license.metricDescription) ?? "—"}
                     </div>
                     {perms.canEdit && (
                       <button type="button" className="dp-field-edit-icon" aria-label="Edit license metric"
