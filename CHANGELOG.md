@@ -15,6 +15,18 @@ contracts will be called out under a **Breaking** heading in future releases.
 
 ## [Unreleased]
 
+### Added
+
+- Admins can set how long LicenseTrack waits before signing out an inactive
+  user, under Admin Settings > General > Sign-in Sessions (5 to 1440 minutes,
+  30 by default). A new value applies to everyone straight away.
+
+### Changed
+
+- The global settings API now accepts a `session_timeout` from 5 to 1440
+  minutes. A value already stored outside this range keeps working until it is
+  changed.
+
 ### Fixed
 
 - Deleting a user who had marked a renewal notice as handled no longer fails

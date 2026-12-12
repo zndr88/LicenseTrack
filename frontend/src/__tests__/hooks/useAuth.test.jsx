@@ -140,6 +140,42 @@ describe("useAuth", () => {
     expect(authApi.refreshSession).toHaveBeenCalledTimes(1);
   });
 
+  test("a newly saved session timeout applies without reloading", async () => {
+    vi.useFakeTimers();
+    const showToast = vi.fn();
+    authApi.getSession.mockResolvedValueOnce({
+      data: {
+        authenticated: true,
+        expires_in: 30 * 60,
+        session_timeout: 30,
+        user: { id: 1, username: "admin", role: "admin", must_change_password: false, auth_provider: "local" },
+      },
+      error: null,
+    });
+    authApi.refreshSession.mockResolvedValue({ data: { access_token: "rotated" }, error: null });
+    authApi.logoutSession.mockResolvedValue({ error: null });
+
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const { result, rerender } = renderHook(
+      ({ sessionTimeout }) => useAuth({ sessionTimeout, showToast }),
+      { wrapper, initialProps: { sessionTimeout: 30 } },
+    );
+    await act(async () => { await Promise.resolve(); });
+    expect(result.current.currentUser?.username).toBe("admin");
+
+    rerender({ sessionTimeout: 60 });
+    await act(async () => {
+      vi.advanceTimersByTime(45 * 60_000);
+      await Promise.resolve();
+    });
+
+    expect(authApi.logoutSession).not.toHaveBeenCalled();
+    expect(result.current.currentUser?.username).toBe("admin");
+  });
+
   test("explicit logout clears local auth state after requesting server cleanup", async () => {
     window.sessionStorage.setItem("licensetrack.licenses.dismissedAttentionIds", "[12,34]");
     authApi.getSession.mockResolvedValueOnce({

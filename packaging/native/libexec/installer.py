@@ -586,7 +586,7 @@ def resolve_install_options(args: argparse.Namespace) -> None:
         if args.log_level is None:
             args.log_level = prompt_log_level(DEFAULT_LOG_LEVEL)
         if args.token_expiry is None:
-            args.token_expiry = prompt_integer("Browser session lifetime in minutes", DEFAULT_TOKEN_EXPIRY)
+            args.token_expiry = prompt_integer("Session lifetime in minutes when no inactivity sign-out is set", DEFAULT_TOKEN_EXPIRY)
         if args.max_upload_size_mb is None:
             args.max_upload_size_mb = prompt_integer("Maximum document upload size in MB", DEFAULT_MAX_UPLOAD_SIZE_MB)
         if args.max_plugin_package_size_mb is None:

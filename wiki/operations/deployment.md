@@ -55,7 +55,7 @@ All variables are read from `.env` at container start. Restart the container aft
 | `BACKUP_LOCATION` | No | `/data/backups` | Database backup output path. |
 | `RESTART_AFTER_RESTORE` | No | `true` in Docker Compose, `false` in direct backend runs | Exit the backend after database restore so a process manager can restart it. Set `false` for local development without a restart supervisor. |
 | `ADMIN_PASSWORD` | Operationally yes | none | Initial admin password for the seeded local `admin` account. Startup rejects blank/common defaults. |
-| `TOKEN_EXPIRY` | No | `1440` | JWT session lifetime in minutes. |
+| `TOKEN_EXPIRY` | No | `1440` | Session lifetime in minutes when no inactivity sign-out is set. The sign-out time itself is set in Admin Settings > General > Sign-in Sessions. |
 | `OIDC_STATE_SECRET` | No | falls back to `JWT_SECRET` | Secret used for OIDC flow state. |
 | `ALLOW_HTTP_OIDC_DISCOVERY` | No | `false` | Unsafe testing-only allowance for plain-HTTP OIDC discovery. Leave disabled in production. |
 | `ALLOW_PRIVATE_OIDC_DISCOVERY` | No | `false` | Unsafe testing-only allowance for private, loopback, link-local, or reserved OIDC hosts. Leave disabled in production. |

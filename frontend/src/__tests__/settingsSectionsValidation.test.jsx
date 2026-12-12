@@ -27,6 +27,7 @@ import OidcSection from "../components/settings/sections/OidcSection.jsx";
 import BackupSection from "../components/settings/sections/BackupSection.jsx";
 import CompletenessSection from "../components/settings/sections/CompletenessSection.jsx";
 import RenewalsSection from "../components/settings/sections/RenewalsSection.jsx";
+import SessionSection from "../components/settings/sections/SessionSection.jsx";
 
 // ─── shared helpers ──────────────────────────────────────────────────────────
 
@@ -215,6 +216,46 @@ describe("RenewalsSection validation", () => {
 
     expect(onError).toHaveBeenCalledWith("Renewal action days must be a whole number from 0 to 365.");
     expect(updateGlobalSettings).not.toHaveBeenCalled();
+  });
+});
+
+describe("SessionSection validation", () => {
+  beforeEach(() => {
+    updateGlobalSettings.mockReset();
+  });
+
+  test("shows the current sign-out time and saves a new one", async () => {
+    updateGlobalSettings.mockResolvedValue({ data: { session_timeout: 60 }, error: null });
+    const clearDirty = vi.fn();
+    const onToast = vi.fn();
+    const props = sectionProps({ sessionTimeout: 30 }, { clearDirty, onToast });
+    render(<SessionSection {...props} />);
+
+    expect(screen.getByLabelText(/^sign out after inactivity/i)).toHaveValue(30);
+    fireEvent.change(screen.getByLabelText(/^sign out after inactivity/i), { target: { value: "60" } });
+    expect(props.setGlobalSettings).not.toHaveBeenCalled();
+    expect(props.markDirty).toHaveBeenCalledWith("session");
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() => expect(updateGlobalSettings).toHaveBeenCalledWith({ session_timeout: 60 }));
+    await waitFor(() => expect(clearDirty).toHaveBeenCalledWith("session"));
+    expect(onToast).toHaveBeenCalledWith("Settings saved.", "info");
+  });
+
+  test.each(["4", "1441", "12.5", ""])("rejects %j before calling the API", (value) => {
+    const onError = vi.fn();
+    render(<SessionSection {...sectionProps({ sessionTimeout: value }, { onError })} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    expect(onError).toHaveBeenCalledWith("Sign out after inactivity must be a whole number of minutes from 5 to 1440.");
+    expect(updateGlobalSettings).not.toHaveBeenCalled();
+  });
+
+  test("explains that lowering the time can sign people out", () => {
+    render(<SessionSection {...sectionProps({ sessionTimeout: 30 })} />);
+    fireEvent.focus(screen.getByRole("button", { name: /about sign out after inactivity/i }));
+    expect(screen.getByRole("tooltip")).toHaveTextContent(/Lowering it can sign out people who are currently signed in/);
   });
 });
 

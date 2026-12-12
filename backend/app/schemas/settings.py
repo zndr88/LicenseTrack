@@ -88,7 +88,7 @@ class GlobalSettingsUpdate(RequestModel):
     """Partial update - all fields optional."""
 
     mandatory_fields: Optional[dict] = None
-    session_timeout: Optional[int] = Field(default=None, ge=1)
+    session_timeout: Optional[int] = Field(default=None, ge=5, le=1440)
     password_min_length: Optional[int] = Field(default=None, ge=6, le=128)
     storage_path: Optional[str] = Field(default=None, max_length=500)
     notification_days: Optional[int] = Field(default=None, ge=1, le=365)

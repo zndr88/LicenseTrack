@@ -24,6 +24,7 @@ import BackupSection from "../settings/sections/BackupSection.jsx";
 import RestoreSection from "../settings/sections/RestoreSection.jsx";
 import PortfolioResetSection from "../settings/sections/PortfolioResetSection.jsx";
 import RenewalsSection from "../settings/sections/RenewalsSection.jsx";
+import SessionSection from "../settings/sections/SessionSection.jsx";
 import ReferenceDataSection from "../settings/sections/ReferenceDataSection.jsx";
 
 const ADMIN_GROUPS = [
@@ -56,7 +57,7 @@ export default function SettingsPage({
   const { dirtySection, setDirtySection, markDirty, clearDirty, anyDirty } = useDirtySections();
   const { open, toggleSection } = useExclusiveSectionOpen({
     password: false, appearance: false, visibleCategories: false,
-    storage: false, notifications: false, renewals: false, smtp: false, oidc: false,
+    storage: false, notifications: false, renewals: false, session: false, smtp: false, oidc: false,
     completeness: false, customFields: false, importMappings: false,
     organizations: false, costCentres: false,
     apiTokens: false, webhooks: false, extensions: false, plugins: false, backup: false, restore: false,
@@ -118,6 +119,7 @@ export default function SettingsPage({
                 <RenewalsSection {...sharedDirty("renewals")} {...sharedAdmin} userSettings={userSettings} />
                 <SmtpSection {...sharedDirty("smtp")} {...sharedAdmin} userSettings={userSettings} />
                 <OidcSection {...sharedDirty("oidc")} {...sharedAdmin} />
+                <SessionSection {...sharedDirty("session")} {...sharedAdmin} />
               </>
             )}
 
