@@ -172,10 +172,9 @@ export default function PendingOrdersPage({
 
     setExpandedHistoryPendingOrderId(highlightId);
     const scrollTimer = setTimeout(() => {
-      const element = document.querySelector(`[data-po-row="${highlightId}"]`);
-      if (element) {
-        element.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
+      document
+        .querySelector(`[data-po-row="${highlightId}"]`)
+        ?.scrollIntoView?.({ behavior: "smooth", block: "center" });
     }, 50);
     setHighlightedHistoryRowId(highlightId);
     const clearTimer = setTimeout(() => {
