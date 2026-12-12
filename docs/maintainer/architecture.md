@@ -326,7 +326,7 @@ Keep backend permission invariants in the API/services and page-level mutation w
 
 `CSVImportPage.jsx` should remain a UI shell that wires `useCSVImportState` into `UploadStep`, `MappingStep`, `PreviewStep`, and `DoneStep`.
 
-The frontend forwards the same declared number/date formats through native preview/confirm and mapped preview/execute. The backend parses localized input only at that boundary: quantity, quantity per unit, effective quantity, price, and mapped custom currency values become canonical decimal strings; dates accept ISO or the declared date format. Far-future end dates such as 2099 import as perpetual records instead of row errors. Invalid values become row errors.
+The frontend forwards the same declared number/date formats through native preview/confirm and mapped preview/execute. The backend parses localized input only at that boundary: quantity, quantity per unit, effective quantity, price, and mapped custom currency values become canonical decimal strings; dates accept ISO or the declared date format. Far-future end dates such as 2099 import as perpetual records instead of row errors. Unreadable values are left out and recorded as `skipped_values` (`import_/skipped_values.py`): they count toward the warning acknowledgement and become dated lines in the license notes; an unrecognised type or metric becomes `other` with the file's text as its description.
 
 The backend is the source of truth for import warning summaries. Preview responses include `warningSummary`; execute/confirm requests must send `acknowledge_warnings=true` when that summary has acknowledgement-required warnings. The route rechecks the summary before writing so a stale or hand-built client cannot bypass the gate.
 
@@ -336,7 +336,7 @@ Both write paths rebuild maintenance inference, update-target annotations, dupli
 
 Import mapping presets are shared configuration. Editors may list and use presets; only admins may create, replace, rename, or delete them. The execute endpoint must not use its optional `mappingName` field to bypass that boundary.
 
-Existing custom fields participate in both import paths. Native preview/confirm loads definitions and resolves headers by immutable `field_key` first and by normalized display name only when that name is unambiguous; native and ignored headers retain precedence. External analysis reports those same matches automatically, and unresolved columns may be assigned to an existing definition. Only admins may create definitions. Native and mapped values share `custom_fields_service` validation/upsert behavior, including typed row errors and nonblank-only patches during LT-Ref updates.
+Existing custom fields participate in both import paths. Native preview/confirm loads definitions and resolves headers by immutable `field_key` first and by normalized display name only when that name is unambiguous; native and ignored headers retain precedence. External analysis reports those same matches automatically, and unresolved columns may be assigned to an existing definition. Only admins may create definitions. Native and mapped values share `custom_fields_service` validation/upsert behavior, including skipped invalid values and nonblank-only patches during LT-Ref updates.
 
 Native import, mapped analysis and registry export share the field catalog in
 `backend/app/services/csv_fields.py`. It owns headers, aliases, ignored fields
@@ -581,7 +581,7 @@ Procurement-stage custom values are normalized rows in `sourcing_item_custom_val
 Use `getCustomColumnId(def)` rather than manually building `cf_` keys. This prevents double-prefix values such as `cf_cf_contract_owner` and preserves compatibility with older field-key shapes.
 
 CSV import should create custom field values through the custom-fields service helpers, not by constructing `CustomFieldValue` rows directly.
-Native and mapped CSV preview/execute must validate typed custom fields through `custom_fields_service` before license rows are created. Currency custom fields use the same declared import number locale as native price fields. Invalid date, currency, boolean, or unknown custom-field mappings are row errors, not late persistence failures. Full Data exports use immutable custom-field keys as headers so canonical Native round-trips do not depend on mutable display names.
+Native and mapped CSV preview/execute must validate typed custom fields through `custom_fields_service` before license rows are created. Currency custom fields use the same declared import number locale as native price fields. Invalid date, currency, boolean, or unknown custom-field values are removed from the row and recorded as skipped values before persistence, not late persistence failures. Full Data exports use immutable custom-field keys as headers so canonical Native round-trips do not depend on mutable display names.
 
 ## Backend Workflow Services
 

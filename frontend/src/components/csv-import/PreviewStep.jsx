@@ -11,6 +11,7 @@ import {
   rowHasOnlyMaintenanceParentError,
   rowNeedsMaintenanceParent,
 } from "../../hooks/useCSVImportPreview.js";
+import { IMPORT_ROW_FILTERS, countImportRows } from "../../utils/importRowFilters.js";
 
 const IMPORTER_COLUMNS = [
   ["publisher", "Publisher"],
@@ -31,6 +32,18 @@ const IMPORTER_COLUMNS = [
 ];
 
 const DEFAULT_VISIBLE_IMPORTER_COLUMNS = new Set(IMPORTER_COLUMNS.map(([key]) => key));
+
+const CHIP_TONE_CLASS = { green: " csv-chip-green", gray: " csv-chip-gray", red: " csv-chip-red", warning: " csv-chip-warning" };
+const CHIP_VALUE_COLOR = { green: "var(--green)", gray: "var(--text-2)", red: "var(--red)" };
+
+function FilterChip({ label, value, tone, valueColor, pressed, onClick }) {
+  return (
+    <button type="button" className={`csv-chip${CHIP_TONE_CLASS[tone] || ""}`} aria-label={`${label}: ${value}`} aria-pressed={pressed} onClick={onClick}>
+      <span className="csv-chip-label">{label}</span>
+      <span className="csv-chip-val" style={{ color: valueColor || CHIP_VALUE_COLOR[tone] || "var(--text)" }}>{value}</span>
+    </button>
+  );
+}
 
 function statusBadge(status) {
   if (status === "active") return <Badge type="green">Active</Badge>;
@@ -372,6 +385,7 @@ export default function PreviewStep({
   skippedRows, selectedRows,
   duplicateWarningCount, importableRowsCount,
   allSelectableSelected, selectableRows,
+  rowFilter = null, setRowFilter = () => {}, visibleRows,
   selectedImportableRows, selectedRowsToSkip, selectedRowsToRestore,
   toggleSelectedRow, toggleAllSelectableRows,
   skipRows, restoreRows,
@@ -460,13 +474,14 @@ export default function PreviewStep({
   };
   const showColumn = (key) => visibleColumns.has(key);
 
-  const actionRequiredCount = previewData.rows.filter((row) => (
-    rowHasOnlyMaintenanceParentError(row) && !rowOverrides[row.rowNumber]?.action
-  )).length;
-  const unresolvedErrorCount = previewData.rows.filter((row) => (
-    row.importStatus === "error"
-    && !(rowHasOnlyMaintenanceParentError(row) && rowOverrides[row.rowNumber]?.action)
-  )).length;
+  const filterState = { rowOverrides, skippedRows };
+  const filterCounts = Object.fromEntries(
+    Object.keys(IMPORT_ROW_FILTERS).map((key) => [key, countImportRows(previewData.rows, key, filterState)]),
+  );
+  const actionRequiredCount = filterCounts.action;
+  const unresolvedErrorCount = filterCounts.error;
+  const rowsLeftOutCount = unresolvedErrorCount + actionRequiredCount;
+  const tableRows = visibleRows || previewData.rows;
   const unresolvedReferenceCount = (previewData.referenceSummary?.candidates || []).filter((candidate) => (
     (candidate.status === "possible_duplicate" || candidate.status === "inactive_conflict")
     && candidateAppliesToImportedRows(candidate, previewData.rows, skippedRows, rowOverrides)
@@ -483,51 +498,30 @@ export default function PreviewStep({
 
   return (
     <div>
-      {/* Summary chips */}
-      <div className="csv-chips">
-        <div className="csv-chip">
-          <span className="csv-chip-label">Rows found</span>
-          <span className="csv-chip-val" style={{ color: "var(--text)" }}>{previewData.totalRows}</span>
-        </div>
-        <div className="csv-chip csv-chip-green">
-          <span className="csv-chip-label">Active</span>
-          <span className="csv-chip-val" style={{ color: "var(--green)" }}>{previewData.activeCount}</span>
-        </div>
-        {(previewData.legacyExemptCount + previewData.legacyIncompleteCount) > 0 && (
-          <div className="csv-chip csv-chip-gray">
-            <span className="csv-chip-label">Legacy</span>
-            <span className="csv-chip-val" style={{ color: "var(--text-2)" }}>{previewData.legacyExemptCount + previewData.legacyIncompleteCount}</span>
-          </div>
+      {/* Summary chips: each one filters the table to its rows; press again to show all. */}
+      <div className="csv-chips" role="group" aria-label="Filter rows">
+        <FilterChip label="Rows found" value={previewData.totalRows} pressed={!rowFilter} onClick={() => setRowFilter(null)} />
+        <FilterChip label="Active" value={filterCounts.active} tone="green" pressed={rowFilter === "active"} onClick={() => setRowFilter("active")} />
+        {filterCounts.legacy > 0 && (
+          <FilterChip label="Legacy" value={filterCounts.legacy} tone="gray" pressed={rowFilter === "legacy"} onClick={() => setRowFilter("legacy")} />
         )}
         {unresolvedErrorCount > 0 && (
-          <div className="csv-chip csv-chip-red">
-            <span className="csv-chip-label">Errors</span>
-            <span className="csv-chip-val" style={{ color: "var(--red)" }}>{unresolvedErrorCount}</span>
-          </div>
+          <FilterChip label="Errors" value={unresolvedErrorCount} tone="red" pressed={rowFilter === "error"} onClick={() => setRowFilter("error")} />
         )}
         {actionRequiredCount > 0 && (
-          <div className="csv-chip">
-            <span className="csv-chip-label">Action required</span>
-            <span className="csv-chip-val" style={{ color: "var(--orange)" }}>{actionRequiredCount}</span>
-          </div>
+          <FilterChip label="Action required" value={actionRequiredCount} valueColor="var(--orange)" pressed={rowFilter === "action"} onClick={() => setRowFilter("action")} />
         )}
-        {duplicateWarningCount > 0 && (
-          <div className="csv-chip">
-            <span className="csv-chip-label">Possible duplicates</span>
-            <span className="csv-chip-val" style={{ color: "var(--orange)" }}>{duplicateWarningCount}</span>
-          </div>
+        {filterCounts.skippedValues > 0 && (
+          <FilterChip label="Values skipped" value={filterCounts.skippedValues} valueColor="var(--orange)" pressed={rowFilter === "skippedValues"} onClick={() => setRowFilter("skippedValues")} />
+        )}
+        {filterCounts.duplicates > 0 && (
+          <FilterChip label="Possible duplicates" value={filterCounts.duplicates} valueColor="var(--orange)" pressed={rowFilter === "duplicates"} onClick={() => setRowFilter("duplicates")} />
         )}
         {skippedRows.size > 0 && (
-          <div className="csv-chip">
-            <span className="csv-chip-label">Skipped</span>
-            <span className="csv-chip-val" style={{ color: "var(--text-2)" }}>{skippedRows.size}</span>
-          </div>
+          <FilterChip label="Skipped" value={skippedRows.size} valueColor="var(--text-2)" pressed={rowFilter === "skipped"} onClick={() => setRowFilter("skipped")} />
         )}
         {legacyUnlinkedSelectedCount > 0 && (
-          <div className="csv-chip csv-chip-warning">
-            <span className="csv-chip-label">Legacy unlinked</span>
-            <span className="csv-chip-val" style={{ color: "var(--orange)" }}>{legacyUnlinkedSelectedCount}</span>
-          </div>
+          <FilterChip label="Legacy unlinked" value={legacyUnlinkedSelectedCount} tone="warning" valueColor="var(--orange)" pressed={rowFilter === "legacyUnlinked"} onClick={() => setRowFilter("legacyUnlinked")} />
         )}
       </div>
 
@@ -577,6 +571,9 @@ export default function PreviewStep({
           <div>
             <strong>Some rows have defaults or warnings that will be accepted on import:</strong>
             <ul style={{ margin: "4px 0 0 0", paddingLeft: 18, fontSize: 12 }}>
+              {previewData.warningSummary.skippedValueCount > 0 && (
+                <li>Values skipped: <strong>{previewData.warningSummary.skippedValueCount}</strong> value{previewData.warningSummary.skippedValueCount !== 1 ? "s" : ""} left out and noted on the license</li>
+              )}
               {previewData.warningSummary.inferredParentCount > 0 && (
                 <li>Inferred maintenance parent: <strong>{previewData.warningSummary.inferredParentCount}</strong> row{previewData.warningSummary.inferredParentCount !== 1 ? "s" : ""}</li>
               )}
@@ -699,7 +696,7 @@ export default function PreviewStep({
               <th scope="col">Import</th>
             </tr></thead>
             <tbody>
-              {previewData.rows.map((row) => {
+              {tableRows.map((row) => {
                 const isSkipped = skippedRows.has(row.rowNumber);
                 const needsParent = rowNeedsMaintenanceParent(row);
                 const override = rowOverrides[row.rowNumber] || {};
@@ -734,7 +731,7 @@ export default function PreviewStep({
                     {showColumn("unitPrice") && <td className="mono csv-mono-sm">{row.unitPrice || empty}</td>}
                     {showColumn("lineTotal") && <td className="mono csv-mono-sm">{row.lineTotal || empty}</td>}
                     {showColumn("startDate") && <td className="mono csv-mono-sm">{row.startDate || empty}</td>}
-                    {showColumn("endDate") && <td className="mono csv-mono-sm">{row.endDate || (row.importStatus !== "error" ? <span style={{ color: "var(--text-3)", fontStyle: "italic" }}>Perpetual</span> : empty)}</td>}
+                    {showColumn("endDate") && <td className="mono csv-mono-sm">{row.endDate || (row.endDateSkipped ? <span style={{ color: "var(--orange-text)", fontStyle: "italic" }}>Not read</span> : row.importStatus !== "error" ? <span style={{ color: "var(--text-3)", fontStyle: "italic" }}>Perpetual</span> : empty)}</td>}
                     {showColumn("noticeDate") && <td className="mono csv-mono-sm">{row.noticeDate || empty}</td>}
                     {showColumn("requestDate") && <td className="mono csv-mono-sm">{row.requestDate || empty}</td>}
                     {showColumn("purchaseDate") && <td className="mono csv-mono-sm">{row.purchaseDate || empty}</td>}
@@ -753,10 +750,11 @@ export default function PreviewStep({
                       )}
                     </td>
                     <td>
-                      {(validationErrors.length > 0 || row.warnings.length > 0 || (row.duplicateWarnings?.length || 0) > 0 || needsParent || isMaintenanceCreateRow(row)) ? (
+                      {(validationErrors.length > 0 || row.warnings.length > 0 || (row.skippedValues?.length || 0) > 0 || (row.duplicateWarnings?.length || 0) > 0 || needsParent || isMaintenanceCreateRow(row)) ? (
                         <div>
                           {validationErrors.map((e, i) => <div key={`e${i}`} className="csv-err-item">{e}</div>)}
                           {(row.duplicateWarnings || []).map((w, i) => <div key={`d${i}`} className="csv-warn-item">{w.message}</div>)}
+                          {(row.skippedValues || []).map((w, i) => <div key={`s${i}`} className="csv-warn-item">{w}</div>)}
                           {row.warnings.map((w, i) => <div key={`w${i}`} className="csv-warn-item">{w}</div>)}
                           {isMaintenanceCreateRow(row) && (row.importStatus !== "error" || parentOnlyError) && (
                             <div className="csv-parent-action">
@@ -807,10 +805,10 @@ export default function PreviewStep({
         </div>
       </div>
 
-      {unresolvedErrorCount > 0 && (
+      {rowsLeftOutCount > 0 && (
         <div className="csv-error-notice">
           <Icon name="alert" size={13} color="var(--red-text)" />
-          <span><strong style={{ color: "var(--red-text)" }}>{unresolvedErrorCount} {unresolvedErrorCount === 1 ? "row" : "rows"}</strong> will be skipped due to errors. Only valid rows will be imported.</span>
+          <span><strong style={{ color: "var(--red-text)" }}>{rowsLeftOutCount} {rowsLeftOutCount === 1 ? "row" : "rows"}</strong> will be skipped due to errors. Only valid rows will be imported.</span>
         </div>
       )}
 

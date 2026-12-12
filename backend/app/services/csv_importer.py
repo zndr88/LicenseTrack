@@ -25,6 +25,17 @@ from app.services.csv_fields import header_map as _registry_header_map
 from app.services.csv_fields import normalise_header
 from app.services.csv_fields import ignored_headers as _registry_ignored_headers
 from app.services.import_.date_parser import DATE_FORMAT_VARIANTS, parse_import_date
+from app.services.import_.skipped_values import (
+    END_DATE_SKIPPED_WARNING,
+    HAS_LINE_BREAKS,
+    NOT_A_DATE,
+    NOT_A_NUMBER,
+    NOT_RECOGNISED,
+    SkippedValue,
+    clean_raw,
+    field_label,
+    skipped_value,
+)
 from app.services.license_service import INCLUDED_SUPPORT_PARENT_TYPES, calc_line_total, unit_price_from_total
 from app.services.money import MoneyParseError, parse_localized_money
 
@@ -166,6 +177,12 @@ class ParsedRow:
     po_line_number: Optional[int] = None
     validation_errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    # Values left out of the row; each becomes a line in the license notes.
+    skipped_values: list[SkippedValue] = field(default_factory=list)
+    # Unrecognised type/metric replaced by "other": an update keeps the record's own value.
+    type_fell_back: bool = False
+    metric_fell_back: bool = False
+    end_date_skipped: bool = False
     duplicate_warnings: list[object] = field(default_factory=list)
     parent_import_row_number: Optional[int] = None
     selected_parent_license_id: Optional[int] = None
@@ -300,14 +317,14 @@ def build_custom_field_header_map(definitions: list[object]) -> dict[str, str]:
 def _parse_localized_numeric_field(
     val: str,
     field_name: str,
-    errors: list[str],
+    skipped: list[SkippedValue],
     number_format_locale: str,
 ) -> str:
-    """Parse a localized CSV numeric field into its canonical decimal string."""
+    """Parse a localized CSV numeric field; an unreadable value is skipped, not fatal."""
     try:
         return parse_localized_money(val, number_format_locale) or ""
-    except MoneyParseError as exc:
-        errors.append(f"{field_name}: {exc}")
+    except MoneyParseError:
+        skipped.append(skipped_value(field_label(field_name), val, NOT_A_NUMBER))
         return ""
 
 
@@ -545,7 +562,7 @@ def _parse_date_field(
     data: dict[str, object],
     field_name: str,
     date_format: str,
-    errors: list[str],
+    skipped: list[SkippedValue],
     warnings: list[str],
 ) -> tuple[date | None, str | None, bool]:
     raw = _field_text(data, field_name)
@@ -553,7 +570,7 @@ def _parse_date_field(
         return None, None, False
     parsed, _is_perpetual, error, warning = parse_import_date(raw, date_format)
     if error:
-        errors.append(f"{field_name}: {error}")
+        skipped.append(skipped_value(field_label(field_name), raw, NOT_A_DATE))
         return None, None, True
     if warning:
         warnings.append(f"{field_name}: {warning}")
@@ -614,7 +631,7 @@ def _parse_row(
     """Parse and validate one CSV row."""
     errors: list[str] = []
     warnings: list[str] = []
-    has_parse_error = False
+    skipped: list[SkippedValue] = []
 
     # -- Required fields --------------------------------------------------
     publisher_name = _field_text(data, "publisher_name")
@@ -622,87 +639,87 @@ def _parse_row(
 
     # -- Date fields ------------------------------------------------------
     db_start_date, start_date_str, start_error = _parse_date_field(
-        data, "start_date", date_format, errors, warnings
+        data, "start_date", date_format, skipped, warnings
     )
     db_end_date, end_date_str, end_error = _parse_date_field(
-        data, "end_date", date_format, errors, warnings
+        data, "end_date", date_format, skipped, warnings
     )
     db_notice_date, notice_date_str, notice_error = _parse_date_field(
-        data, "notice_date", date_format, errors, warnings
+        data, "notice_date", date_format, skipped, warnings
     )
     db_maintenance_start_date, maintenance_start_date_str, maintenance_start_error = _parse_date_field(
-        data, "maintenance_start_date", date_format, errors, warnings
+        data, "maintenance_start_date", date_format, skipped, warnings
     )
     db_maintenance_end_date, maintenance_end_date_str, maintenance_end_error = _parse_date_field(
-        data, "maintenance_end_date", date_format, errors, warnings
+        data, "maintenance_end_date", date_format, skipped, warnings
     )
-    has_parse_error = any(
-        (start_error, end_error, notice_error, maintenance_start_error, maintenance_end_error)
-    )
+    del start_error, notice_error, maintenance_start_error, maintenance_end_error
+    if end_error:
+        warnings.append(END_DATE_SKIPPED_WARNING)
     if db_notice_date is not None and db_end_date is not None and db_notice_date > db_end_date:
         warnings.append("notice_date falls after end_date")
 
     # -- Procurement milestone datetimes ----------------------------------
     db_request_date, request_err = _parse_datetime(_field_text(data, "request_date"), date_format)
     if request_err:
-        errors.append(f"request_date: {request_err}")
-        has_parse_error = True
+        skipped.append(skipped_value(field_label("request_date"), _field_text(data, "request_date"), NOT_A_DATE))
 
     db_purchase_date, purchase_err = _parse_datetime(_field_text(data, "purchase_date"), date_format)
     if purchase_err:
-        errors.append(f"purchase_date: {purchase_err}")
-        has_parse_error = True
+        skipped.append(skipped_value(field_label("purchase_date"), _field_text(data, "purchase_date"), NOT_A_DATE))
 
     # -- Enum fields -------------------------------------------------------
-    has_enum_error = False
-
-    license_type = _extract_license_type(_normalise_enum_value(_field_text(data, "license_type")))
+    # An unrecognised value falls back to "other" and keeps the file's text as
+    # the description, so nothing is guessed and nothing is lost.
+    type_fallback_text: str | None = None
+    raw_license_type = _field_text(data, "license_type")
+    license_type = _extract_license_type(_normalise_enum_value(raw_license_type))
     license_type = _LICENSE_TYPE_VALUE_ALIASES.get(license_type, license_type)
     if license_type and license_type not in _VALID_LICENSE_TYPES:
-        errors.append(f"Unrecognised license_type {license_type!r}; correct the value or remove the column")
-        license_type = ""
-        has_enum_error = True
+        skipped.append(skipped_value(field_label("license_type"), raw_license_type, NOT_RECOGNISED))
+        license_type = "other"
+        type_fallback_text = clean_raw(raw_license_type)
 
-    license_metric = _normalise_license_metric(_field_text(data, "license_metric"))
+    metric_fallback_text: str | None = None
+    raw_license_metric = _field_text(data, "license_metric")
+    license_metric = _normalise_license_metric(raw_license_metric)
     if license_metric and license_metric not in _VALID_LICENSE_METRICS:
-        errors.append(f"Unrecognised license_metric {license_metric!r}; correct the value or remove the column")
-        license_metric = ""
-        has_enum_error = True
+        skipped.append(skipped_value(field_label("license_metric"), raw_license_metric, NOT_RECOGNISED))
+        license_metric = "other"
+        metric_fallback_text = clean_raw(raw_license_metric)
 
     # -- Currency default -------------------------------------------------
     _currency_raw = _field_text(data, "currency")
     currency = _currency_raw or default_currency
     currency_defaulted = not bool(_currency_raw)
-    numeric_error_count = len(errors)
-    quantity = _parse_localized_numeric_field(_field_text(data, "quantity"), "quantity", errors, number_format_locale)
+    quantity = _parse_localized_numeric_field(_field_text(data, "quantity"), "quantity", skipped, number_format_locale)
     quantity_per_unit_raw = _field_text(data, "quantity_per_unit")
     quantity_per_unit = _parse_localized_numeric_field(
-        quantity_per_unit_raw, "quantity_per_unit", errors, number_format_locale
+        quantity_per_unit_raw, "quantity_per_unit", skipped, number_format_locale
     )
     effective_quantity = _parse_localized_numeric_field(
-        _field_text(data, "effective_quantity"), "effective_quantity", errors, number_format_locale
+        _field_text(data, "effective_quantity"), "effective_quantity", skipped, number_format_locale
     )
-    unit_price = _parse_localized_numeric_field(_field_text(data, "unit_price"), "unit_price", errors, number_format_locale)
+    unit_price = _parse_localized_numeric_field(_field_text(data, "unit_price"), "unit_price", skipped, number_format_locale)
     file_line_total = _parse_localized_numeric_field(
-        _field_text(data, "line_total"), "line_total", errors, number_format_locale
+        _field_text(data, "line_total"), "line_total", skipped, number_format_locale
     )
     # "total_po_price" covers mapping profiles saved before 1.2.0 that still
     # target the old field name.
     if _field_text(data, "legacy_po_price") or _field_text(data, "total_po_price"):
         warnings.append(LEGACY_PO_PRICE_WARNING)
     po_total_override = _parse_localized_numeric_field(
-        _field_text(data, "po_total_override"), "po_total_override", errors, number_format_locale
+        _field_text(data, "po_total_override"), "po_total_override", skipped, number_format_locale
     )
     maintenance_cost = _parse_localized_numeric_field(
-        _field_text(data, "maintenance_cost"), "maintenance_cost", errors, number_format_locale
+        _field_text(data, "maintenance_cost"), "maintenance_cost", skipped, number_format_locale
     )
     maintenance_quantity = _parse_localized_numeric_field(
-        _field_text(data, "maintenance_quantity"), "maintenance_quantity", errors, number_format_locale
+        _field_text(data, "maintenance_quantity"), "maintenance_quantity", skipped, number_format_locale
     )
     maintenance_unit_price = _parse_localized_numeric_field(
-        _field_text(data, "maintenance_unit_price"), "maintenance_unit_price", errors, number_format_locale
+        _field_text(data, "maintenance_unit_price"), "maintenance_unit_price", skipped, number_format_locale
     )
-    has_parse_error = has_parse_error or len(errors) > numeric_error_count
     quantity_per_unit = _derive_quantity_per_unit(
         quantity,
         quantity_per_unit,
@@ -731,14 +748,16 @@ def _parse_row(
     # aiosmtplib.send(recipients=...) via the daily notification job.)
     budget_owner_email = _field_text(data, "budget_owner_email")
     if any(ch in budget_owner_email for ch in ("\r", "\n", "\x00")):
-        errors.append("budget_owner_email contains invalid characters (line breaks or null bytes)")
-        has_parse_error = True
+        skipped.append(
+            skipped_value(field_label("budget_owner_email"), "", HAS_LINE_BREAKS, repeat_raw=False)
+        )
         budget_owner_email = ""
 
     secondary_contacts = _split_secondary_contact_values(data.get("secondary_contacts", []))
     if any(any(ch in contact for ch in ("\r", "\n", "\x00")) for contact in secondary_contacts):
-        errors.append("secondary_contacts contains invalid characters (line breaks or null bytes)")
-        has_parse_error = True
+        skipped.append(
+            skipped_value(field_label("secondary_contacts"), "", HAS_LINE_BREAKS, repeat_raw=False)
+        )
         secondary_contacts = []
 
     # -- Parent linkage (for maintenance rows) ----------------------------
@@ -752,10 +771,10 @@ def _parse_row(
     # -- Optional enrichment fields ----------------------------------------
     portal_url = _field_text(data, "portal_url") or None
     is_renewable = _parse_optional_yes_no(_field_text(data, "is_renewable"), "is_renewable", warnings)
-    type_description = _field_text(data, "type_description")[:255] or None
+    type_description = _field_text(data, "type_description")[:255] or type_fallback_text
     if license_type == "other" and not type_description:
         warnings.append("Other rows should have a type_description; add one when the record is next edited")
-    metric_description = _field_text(data, "metric_description")[:255] or None
+    metric_description = _field_text(data, "metric_description")[:255] or metric_fallback_text
     po_line_number = _parse_po_line_number(_field_text(data, "po_line_number"), warnings)
 
     maintenance_coverage_raw = _normalise_maintenance_coverage_value(_field_text(data, "maintenance_coverage"))
@@ -828,9 +847,6 @@ def _parse_row(
         if not software_description:
             errors.append("software_description is missing")
 
-    if has_enum_error or has_parse_error:
-        import_status = "error"
-
     return ParsedRow(
         row_number=row_number,
         publisher_name=publisher_name,
@@ -877,6 +893,10 @@ def _parse_row(
         import_status=import_status,
         validation_errors=errors,
         warnings=warnings,
+        skipped_values=skipped,
+        type_fell_back=type_fallback_text is not None,
+        metric_fell_back=metric_fallback_text is not None,
+        end_date_skipped=end_error,
         currency_defaulted=currency_defaulted,
         db_start_date=db_start_date,
         db_end_date=db_end_date,

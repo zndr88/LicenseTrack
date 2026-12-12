@@ -1,19 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { confirmCsvImport, previewCsvImport } from "../api/csvImport.js";
+import { filterImportRows, rowHasOnlyMaintenanceParentError } from "../utils/importRowFilters.js";
 
-export function isMaintenanceParentError(error) {
-  return error.includes("parent_license_ref") || error.toLowerCase().includes("maintenance parent");
-}
-
-export function rowNeedsMaintenanceParent(row) {
-  if (row.licenseType !== "maintenance" || row.importStatus !== "error") return false;
-  return (row.validationErrors || []).some(isMaintenanceParentError);
-}
-
-export function rowHasOnlyMaintenanceParentError(row) {
-  if (!rowNeedsMaintenanceParent(row)) return false;
-  return (row.validationErrors || []).every(isMaintenanceParentError);
-}
+export {
+  isMaintenanceParentError,
+  rowHasOnlyMaintenanceParentError,
+  rowNeedsMaintenanceParent,
+} from "../utils/importRowFilters.js";
 
 function rowHasMaintenanceParentOverride(row, rowOverrides) {
   const override = rowOverrides[row.rowNumber];
@@ -42,15 +35,28 @@ export function useCSVImportPreview({ setStep, setLoading, setError, onImportCom
   const [rowOverrides, setRowOverrides] = useState({});
   const [referenceOverrides, setReferenceOverrides] = useState({});
   const [updateExisting, setUpdateExisting] = useState(false);
+  const [rowFilter, setRowFilterState] = useState(null);
 
   const duplicateWarningCount = previewData?.rows?.reduce(
     (count, row) => count + (row.duplicateWarnings?.length || 0), 0
   ) || 0;
 
   const previewRows = previewData?.rows || [];
-  const selectableRows = previewRows.filter(row => (
+  const isSelectable = row => (
     row.importStatus !== "error" || rowHasMaintenanceParentOverride(row, rowOverrides)
-  ));
+  );
+  const allSelectableRows = previewRows.filter(isSelectable);
+  // A filter that no longer matches any row (for example after restoring the
+  // last skipped row) shows every row again.
+  const filterState = { rowOverrides, skippedRows };
+  const filteredRows = rowFilter ? filterImportRows(previewRows, rowFilter, filterState) : previewRows;
+  const activeRowFilter = rowFilter && filteredRows.length > 0 ? rowFilter : null;
+  const visibleRows = activeRowFilter ? filteredRows : previewRows;
+  useEffect(() => {
+    if (rowFilter && !activeRowFilter) setRowFilterState(null);
+  }, [rowFilter, activeRowFilter]);
+  // Select-all and the bulk actions work on the rows the filter shows.
+  const selectableRows = visibleRows.filter(isSelectable);
   const selectedRowNumbers = Array.from(selectedRows);
   const selectedImportableRows = selectedRowNumbers.filter(rowNumber =>
     selectableRows.some(row => row.rowNumber === rowNumber)
@@ -58,12 +64,18 @@ export function useCSVImportPreview({ setStep, setLoading, setError, onImportCom
   const selectedRowsToSkip = selectedImportableRows.filter(rowNumber => !skippedRows.has(rowNumber));
   const selectedRowsToRestore = selectedImportableRows.filter(rowNumber => skippedRows.has(rowNumber));
   const importableRowsCount = previewData
-    ? Math.max(selectableRows.filter(row => !skippedRows.has(row.rowNumber)).length, 0)
+    ? Math.max(allSelectableRows.filter(row => !skippedRows.has(row.rowNumber)).length, 0)
     : 0;
   const allSelectableSelected = selectableRows.length > 0
     && selectableRows.every(row => selectedRows.has(row.rowNumber));
 
+  const setRowFilter = (key) => {
+    setRowFilterState(current => (key && key !== current ? key : null));
+    setSelectedRows(new Set());
+  };
+
   const resetSelection = () => {
+    setRowFilterState(null);
     setSelectedRows(new Set());
     setSkippedRows(new Set());
     setRowOverrides({});
@@ -239,6 +251,9 @@ export function useCSVImportPreview({ setStep, setLoading, setError, onImportCom
     referenceOverrides,
     selectedRows,
     duplicateWarningCount,
+    rowFilter: activeRowFilter,
+    setRowFilter,
+    visibleRows,
     importableRowsCount,
     allSelectableSelected,
     selectableRows,

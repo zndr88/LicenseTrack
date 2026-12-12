@@ -366,16 +366,18 @@ def test_2099_end_date_is_perpetual_warning_not_error():
     assert any("treated as perpetual" in warning for warning in row.warnings)
 
 
-def test_invalid_date_produces_error():
+def test_invalid_date_is_skipped_not_fatal():
     csv_bytes = _csv(
         ["publisher_name", "software_description", "end_date"],
         [{"publisher_name": "Acme", "software_description": "Widget", "end_date": "not-a-date"}],
     )
     row = parse_csv(csv_bytes).rows[0]
 
-    assert any("Unrecognised date format" in e for e in row.validation_errors)
+    assert [item.describe() for item in row.skipped_values] == ['skipped End Date "not-a-date" (not a date)']
     assert row.db_end_date is None
-    assert row.import_status == "error"
+    assert row.end_date_skipped is True
+    assert any("will not expire" in w for w in row.warnings)
+    assert row.import_status == "active"
 
 
 def test_declared_date_format_controls_ambiguous_dates():
@@ -519,7 +521,7 @@ def test_localized_numeric_fields_accept_currency_affixes():
     assert row.import_status == "active"
 
 
-def test_invalid_localized_numeric_field_is_a_row_error():
+def test_invalid_localized_numeric_field_is_skipped():
     csv_bytes = _csv(
         ["publisher_name", "software_description", "unit_price"],
         [{"publisher_name": "Acme", "software_description": "Widget", "unit_price": "not-a-number"}],
@@ -527,8 +529,9 @@ def test_invalid_localized_numeric_field_is_a_row_error():
 
     row = parse_csv(csv_bytes, number_format_locale="nl-BE").rows[0]
 
-    assert row.import_status == "error"
-    assert any("unit_price" in e for e in row.validation_errors)
+    assert row.import_status == "active"
+    assert row.unit_price == ""
+    assert [item.describe() for item in row.skipped_values] == ['skipped Unit Price "not-a-number" (not a number)']
 
 
 # ---------------------------------------------------------------------------
@@ -634,9 +637,12 @@ def test_invalid_license_type():
     )
     row = parse_csv(csv_bytes).rows[0]
 
-    assert any("Unrecognised license_type" in e for e in row.validation_errors)
-    assert row.import_status == "error"
-    assert row.license_type == ""
+    assert row.validation_errors == []
+    assert row.import_status == "active"
+    assert row.license_type == "other"
+    assert row.type_description == "banana"
+    assert row.type_fell_back is True
+    assert [item.describe() for item in row.skipped_values] == ['skipped License Type "banana" (not recognised)']
 
 
 def test_valid_license_metric():
@@ -689,8 +695,9 @@ def test_flexera_metric_values_are_not_accepted_as_license_type(raw_type):
     )
     row = parse_csv(csv_bytes).rows[0]
 
-    assert row.import_status == "error"
-    assert any("license_type" in e for e in row.validation_errors)
+    assert row.license_type == "other"
+    assert row.type_fell_back is True
+    assert row.type_description == raw_type
 
 
 def test_invalid_license_metric():
@@ -700,9 +707,11 @@ def test_invalid_license_metric():
     )
     row = parse_csv(csv_bytes).rows[0]
 
-    assert any("Unrecognised license_metric" in e for e in row.validation_errors)
-    assert row.import_status == "error"
-    assert row.license_metric == ""
+    assert row.validation_errors == []
+    assert row.import_status == "active"
+    assert row.license_metric == "other"
+    assert row.metric_description == "banana"
+    assert row.metric_fell_back is True
 
 
 def test_parse_csv_recognizes_parent_license_ref():
@@ -887,15 +896,15 @@ def test_request_date_respects_declared_date_format():
     assert (row.db_request_date.year, row.db_request_date.month, row.db_request_date.day) == (2026, 6, 15)
 
 
-def test_invalid_request_date_is_row_error():
+def test_invalid_request_date_is_skipped():
     csv_bytes = _csv(
         ["Publisher", "Description", "Request Date"],
         [{"Publisher": "Acme", "Description": "Widget", "Request Date": "not-a-date"}],
     )
     row = parse_csv(csv_bytes).rows[0]
 
-    assert row.import_status == "error"
-    assert any("request_date" in e for e in row.validation_errors)
+    assert row.import_status == "active"
+    assert [item.describe() for item in row.skipped_values] == ['skipped Request Date "not-a-date" (not a date)']
     assert row.db_request_date is None
 
 
@@ -985,7 +994,7 @@ def test_row_does_not_mark_currency_defaulted_when_currency_present():
 # aiosmtplib.send(recipients=...) via the daily notification job)
 # ---------------------------------------------------------------------------
 
-def test_budget_owner_email_with_crlf_flagged_as_row_error():
+def test_budget_owner_email_with_crlf_is_skipped_without_repeating_it():
     csv_bytes = _csv(
         ["publisher_name", "software_description", "budget_owner_email"],
         [{
@@ -1001,8 +1010,10 @@ def test_budget_owner_email_with_crlf_flagged_as_row_error():
     # The dangerous value must never be carried through to the parsed row —
     # it is neutralised so downstream schema construction cannot raise.
     assert row.budget_owner_email == ""
-    assert row.import_status == "error"
-    assert any("budget_owner_email" in e for e in row.validation_errors)
+    assert row.import_status == "active"
+    assert [item.describe() for item in row.skipped_values] == [
+        "skipped Budget Owner Email (contains line breaks)"
+    ]
 
 
 def test_budget_owner_email_normal_value_passes_through():
@@ -1053,7 +1064,7 @@ def test_secondary_contacts_split_and_dedupe_values():
     assert row.secondary_contacts == ["app.owner@example.com", "legal@example.com"]
 
 
-def test_secondary_contacts_with_crlf_flagged_as_row_error():
+def test_secondary_contacts_with_crlf_are_skipped_without_repeating_them():
     csv_bytes = _csv(
         ["publisher_name", "software_description", "application_owner_email"],
         [{
@@ -1064,9 +1075,11 @@ def test_secondary_contacts_with_crlf_flagged_as_row_error():
     )
     row = parse_csv(csv_bytes).rows[0]
 
-    assert row.import_status == "error"
+    assert row.import_status == "active"
     assert row.secondary_contacts == []
-    assert any("secondary_contacts" in e for e in row.validation_errors)
+    assert [item.describe() for item in row.skipped_values] == [
+        "skipped Secondary Contacts (contains line breaks)"
+    ]
 
 
 # ---------------------------------------------------------------------------

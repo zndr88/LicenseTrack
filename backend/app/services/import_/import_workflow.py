@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 import logging
+from app.services.import_.license_builder import check_import_create
+from app.services.import_.import_update import check_import_update
 from collections import Counter
 from dataclasses import dataclass
 from datetime import date
@@ -332,8 +334,31 @@ async def prepare_import_rows(
                 row.warnings.append(
                     "Maintenance fields were ignored because this license has active maintenance."
                 )
+    await add_import_time_errors(rows, db)
     await add_duplicate_warnings(rows, db)
     await add_po_line_warnings(rows, db)
+
+
+async def add_import_time_errors(rows: list[ParsedRow], db: AsyncSession) -> None:
+    """Report in the preview the row checks the import itself would fail.
+
+    The import runs the same checks again, so the two cannot disagree.
+    """
+    batch_refs = frozenset(ref_key(row.license_ref) for row in rows if row.license_ref)
+    for row in rows:
+        if row.import_status == "error":
+            continue
+        try:
+            target = None
+            if row.import_action == "update" and row.matched_license_id is not None:
+                target = await db.get(License, row.matched_license_id)
+            if target is not None:
+                check_import_update(target, row)
+            else:
+                await check_import_create(db, row, batch_refs)
+        except ValueError as exc:
+            row.validation_errors.append(str(exc))
+            row.import_status = "error"
 
 
 async def add_po_line_warnings(rows: list[ParsedRow], db: AsyncSession) -> None:
@@ -398,10 +423,10 @@ def build_warning_summary(rows: list[ParsedRow], skipped_rows: set[int] | None =
     """Compute per-category warning counts across all parsed rows.
 
     Only non-error rows are counted for rows_with_warnings_count.
-    Defaulted-currency, inferred-parent, duplicate, price-mismatch, and expired-maintenance
-    warnings drive has_warnings. The enum and date fields remain zero-valued
-    response compatibility fields because invalid enums and dates are hard row
-    errors.
+    Defaulted-currency, inferred-parent, duplicate, price-mismatch, expired-maintenance
+    and skipped-value warnings drive has_warnings. The enum and date fields remain
+    zero-valued response compatibility fields: unreadable values are counted as
+    skipped values instead.
     """
     defaulted_currency = 0
     defaulted_enum = 0
@@ -411,6 +436,7 @@ def build_warning_summary(rows: list[ParsedRow], skipped_rows: set[int] | None =
     price_mismatch = 0
     expired_maintenance = 0
     legacy_unlinked_maintenance = 0
+    skipped_values = 0
     rows_with_warnings = 0
 
     for row in rows:
@@ -447,6 +473,10 @@ def build_warning_summary(rows: list[ParsedRow], skipped_rows: set[int] | None =
             duplicate_warning += 1
             row_has_any_warning = True
 
+        if row.skipped_values and (not skipped_rows or row.row_number not in skipped_rows):
+            skipped_values += len(row.skipped_values)
+            row_has_any_warning = True
+
         if row_has_any_warning:
             rows_with_warnings += 1
 
@@ -459,6 +489,7 @@ def build_warning_summary(rows: list[ParsedRow], skipped_rows: set[int] | None =
         price_mismatch_count=price_mismatch,
         expired_maintenance_count=expired_maintenance,
         legacy_unlinked_maintenance_count=legacy_unlinked_maintenance,
+        skipped_value_count=skipped_values,
         rows_with_warnings_count=rows_with_warnings,
     )
 
@@ -473,6 +504,7 @@ def _row_to_schema(row: ParsedRow) -> CSVImportPreviewRow:
         {
             **vars(row),
             "warnings": warnings,
+            "skipped_values": [item.describe() for item in row.skipped_values],
             "request_date": row.db_request_date.isoformat() if row.db_request_date else None,
             "purchase_date": row.db_purchase_date.isoformat() if row.db_purchase_date else None,
             "inferred_parent_row_number": row.parent_import_row_number,
@@ -760,6 +792,7 @@ async def execute_import_workflow(
                 "legacyUnlinkedMaintenanceCount": str(
                     warning_summary.legacy_unlinked_maintenance_count
                 ),
+                "skippedValueCount": str(warning_summary.skipped_value_count),
                 "customFieldFailureCount": str(custom_field_failures),
                 "acknowledgedWarnings": str(acknowledge_warnings).lower(),
                 "referenceCreatedCount": str(reference_result.created_count),
