@@ -42,6 +42,11 @@ class LicenseMetric(str, enum.Enum):
     site = "site"
     concurrent = "concurrent"
     enterprise = "enterprise"
+    user_cal = "user_cal"
+    device_cal = "device_cal"
+    per_server = "per_server"
+    install = "install"
+    points = "points"
     other = "other"
 
 

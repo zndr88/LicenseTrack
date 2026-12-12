@@ -49,6 +49,7 @@ SAMPLE_VALUES = {
     ),
     "license_type": SampleValue("subscription", "subscription"),
     "type_description": SampleValue("Managed specialist service", "Managed specialist service"),
+    "metric_description": SampleValue("Per named mailbox", "Per named mailbox"),
     "is_renewable": SampleValue("Yes", True),
     "license_metric": SampleValue("per_device", "per_device"),
     "quantity": SampleValue("3", "3"),
@@ -107,7 +108,7 @@ SCENARIO_FIELDS = {
         "notes",
         "lifecycle_status",
     ),
-    "other": ("type_description", "is_renewable"),
+    "other": ("type_description", "is_renewable", "metric_description"),
     "perpetual_included": (
         "maintenance_coverage",
         "maintenance_start_date",
@@ -252,6 +253,7 @@ async def test_every_round_trip_field_has_one_scenario_and_survives_import(
             publisher_name="Round Trip Publisher",
             software_description="Round Trip Other",
             license_type="other",
+            license_metric="other",
         ),
         _scenario_row(
             "perpetual_included",

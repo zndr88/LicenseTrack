@@ -5,7 +5,7 @@ import { uploadDocument } from "../api/documents.js";
 import { queryKeys } from "../queryKeys.js";
 import { invalidateNotifications, invalidatePortfolioState } from "../queryInvalidation.js";
 import { defaultDocumentScope } from "../utils/documentCategories.js";
-import { isNonExpiringLicenseType, typeOptInPayload } from "../utils/licenseTypeRules.js";
+import { isNonExpiringLicenseType, metricDescriptionPayload, typeOptInPayload } from "../utils/licenseTypeRules.js";
 
 // Support period/pricing is only user input for Included coverage; for any
 // other coverage the backend owns these fields and rejects them on create.
@@ -38,6 +38,7 @@ function buildLicensePayload(form) {
     costCentre: form.costCentre || "",
     licenseType: form.licenseType || "subscription",
     licenseMetric: form.licenseMetric || "per_user",
+    ...metricDescriptionPayload({ ...form, licenseMetric: form.licenseMetric || "per_user" }),
     portalUrl: form.licenseType === "saas" ? (form.portalUrl || null) : null,
     ...typeOptInPayload({ ...form, licenseType: form.licenseType || "subscription" }),
     quantity: form.quantity || "",

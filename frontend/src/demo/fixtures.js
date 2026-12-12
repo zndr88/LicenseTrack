@@ -103,6 +103,7 @@ export function buildLicense(overrides) {
     portalUrl: null,
     isRenewable: null,
     typeDescription: null,
+    metricDescription: null,
     invoiceNumbers: [],
     noticeDate: null,
     noticeHandledAt: null,

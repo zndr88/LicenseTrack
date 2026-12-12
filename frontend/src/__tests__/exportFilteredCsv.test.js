@@ -34,6 +34,7 @@ const EXPECTED_STABLE_EXPORT_FIELD_NAMES = {
   licenseType: 'license_type',
   lifecycleStatus: 'lifecycle_status',
   licenseMetric: 'license_metric',
+  metricDescription: 'metric_description',
   quantity: 'quantity',
   effectiveQuantity: 'effective_quantity',
   quantityPerUnit: 'quantity_per_unit',

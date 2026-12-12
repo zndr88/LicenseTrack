@@ -31,6 +31,7 @@ import { useStagedDocumentAttachments } from "../procurement/useStagedDocumentAt
 import LicenseTypeLabel from "./LicenseTypeLabel.jsx";
 import CalculatedLineTotal from "./CalculatedLineTotal.jsx";
 import { getLineAmountText } from "../../utils/lineAmount.js";
+import MetricDescriptionField from "./MetricDescriptionField.jsx";
 
 const PRIMARY_LINE_ID = "primary";
 
@@ -39,6 +40,7 @@ const emptyAdditionalLine = (primaryForm) => ({
   softwareDescription: "",
   licenseType: primaryForm.licenseType || "",
   licenseMetric: primaryForm.licenseMetric || "",
+  metricDescription: "",
   isRenewable: false,
   typeDescription: "",
   startDate: primaryForm.startDate || "",
@@ -122,6 +124,7 @@ const InvoiceConfirmModal = ({ data, userSettings, onConfirm, onCancel }) => {
     invoiceNumber: data.invoiceNumber || "", contactEmail: data.contactEmail || "",
     supplier: data.supplier || "", costCentre: data.costCentre || "",
     licenseType: data.licenseType || "", licenseMetric: data.licenseMetric || "",
+    metricDescription: data.metricDescription || "",
     portalUrl: data.portalUrl || "",
     isRenewable: data.isRenewable ?? false,
     typeDescription: data.typeDescription || "",
@@ -252,6 +255,7 @@ const InvoiceConfirmModal = ({ data, userSettings, onConfirm, onCancel }) => {
         softwareDescription: line.softwareDescription,
         licenseType: line.licenseType,
         licenseMetric: line.licenseMetric,
+        metricDescription: line.metricDescription,
         isRenewable: line.isRenewable,
         typeDescription: line.typeDescription,
         startDate: line.startDate || form.startDate,
@@ -467,6 +471,7 @@ const InvoiceConfirmModal = ({ data, userSettings, onConfirm, onCancel }) => {
               <div className="fg"><label htmlFor="inv-license-metric">License Metric</label><select id="inv-license-metric" className="fi fi-select" value={form.licenseMetric} onChange={(e) => u("licenseMetric", e.target.value)}><option value="">Select...</option>{LICENSE_METRICS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}</select></div>
               <div className="fg"><label htmlFor="inv-currency">Currency</label><select id="inv-currency" className="fi fi-select" value={form.currency} onChange={(e) => u("currency", e.target.value)}>{CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
             </div>
+            <MetricDescriptionField idPrefix="inv" licenseMetric={form.licenseMetric} value={form.metricDescription} onChange={(value) => u("metricDescription", value)} />
             {!isFreewareLicenseType(form.licenseType) && <div className="fr"><div className="fg"><label htmlFor="inv-unit-price">Unit Price</label><NumberInput id="inv-unit-price" value={form.unitPrice} settings={userSettings} minFractionDigits={2} onChange={(next) => u("unitPrice", next)} /></div><CalculatedLineTotal id="inv-line-total" quantity={form.quantity} unitPrice={form.unitPrice} currency={form.currency} locale={locale} /></div>}
             {form.licenseType === "saas" && <div className="fg"><label htmlFor="inv-portal-url">Portal URL</label><input id="inv-portal-url" className="fi" value={form.portalUrl} onChange={(e) => u("portalUrl", e.target.value)} placeholder="https://..." /></div>}
             <CustomFieldFormFields definitions={customFieldDefs} values={form.customFieldValues} onChange={(values) => u("customFieldValues", values)} idPrefix="inv" loading={customFieldsLoading} section="commercial" />
@@ -586,6 +591,7 @@ const InvoiceConfirmModal = ({ data, userSettings, onConfirm, onCancel }) => {
                       {LICENSE_METRICS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
                     </select>
                 </div>
+                <MetricDescriptionField idPrefix={`inv-line-${line.id}`} licenseMetric={line.licenseMetric} value={line.metricDescription} onChange={(value) => updateLine(line.id, "metricDescription", value)} />
               {line.licenseType === "saas" && (
                 <div className="fg">
                   <label htmlFor={`inv-line-${line.id}-portal-url`}>Portal URL</label>

@@ -11,6 +11,9 @@ import app.models  # noqa: F401
 from app.config import settings
 from app.database import Base
 from app.services import schema_upgrade
+from sqlalchemy import text
+
+from app.models.license import LicenseMetric
 from tests.postgres import POSTGRES_URL, empty_postgres_database, requires_postgres
 
 pytestmark = [pytest.mark.postgres, requires_postgres]
@@ -56,3 +59,13 @@ def test_the_1_2_3_migration_runs_both_ways(postgres):
         migration.downgrade()
         migration.upgrade()
     assert _differences(postgres) == []
+
+
+def test_the_metric_type_has_every_license_metric_after_upgrade(postgres):
+    schema_upgrade.upgrade_schema()
+    config = schema_upgrade.alembic_config()
+    command.downgrade(config, "d8e3f1a6c472")
+    command.upgrade(config, "head")
+    with postgres.connect() as connection:
+        values = connection.execute(text("SELECT unnest(enum_range(NULL::licensemetric))::text")).scalars().all()
+    assert set(values) == {metric.value for metric in LicenseMetric}

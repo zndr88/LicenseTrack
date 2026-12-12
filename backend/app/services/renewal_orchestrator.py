@@ -747,6 +747,7 @@ async def create_renewal_successor_from_sourcing_item(
             **license_data,
             "license_type": old_lic.license_type,
             "license_metric": old_lic.license_metric,
+            "metric_description": old_lic.metric_description,
             "parent_license_id": old_lic.parent_license_id,
             "is_legacy_unlinked_maintenance": (
                 old_lic.is_legacy_unlinked_maintenance and old_lic.parent_license_id is None

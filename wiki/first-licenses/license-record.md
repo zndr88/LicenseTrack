@@ -68,6 +68,13 @@ A license can have more than one invoice number. Click the invoice number or the
 
 Here you'll find more detail about the license record: the **license type**, **metric**, **purchase quantity**, **quantity per unit**, **effective quantity**, **SKU code**, and **pricing**.
 
+The metrics are Per User, Per Device, Per CPU, Per Core, Site License,
+Concurrent Users, Enterprise-wide, User CAL, Device CAL, Per Server, Per
+Installation (node-locked), Points / Credits and Other / Unknown. For
+Other / Unknown you can add a short **Metric Description** that says how the
+license is counted, for example "Per named mailbox". It is kept only while the
+metric is Other / Unknown.
+
 Use **Service** for implementation, installation, or service costs associated
 with a license purchase, and for managed services. Use **Other** for rare
 purchase types that should stay visible in the registry; an Other record needs a
