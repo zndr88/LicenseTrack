@@ -5,6 +5,7 @@ Service layer for custom field definitions and per-license values.
 from __future__ import annotations
 
 import re
+from app.services.import_.skipped_values import NOT_A_DATE, NOT_A_NUMBER, NOT_RECOGNISED, UNKNOWN_CUSTOM_FIELD, skipped_value
 from dataclasses import dataclass
 from datetime import date
 
@@ -318,6 +319,9 @@ async def upsert_imported_values_for_license(
     return missing_keys
 
 
+_CUSTOM_FIELD_SKIP_REASONS = {"date": NOT_A_DATE, "number": NOT_A_NUMBER, "currency": NOT_A_NUMBER}
+
+
 async def validate_imported_custom_rows(
     db: AsyncSession,
     rows: list[object],
@@ -325,7 +329,11 @@ async def validate_imported_custom_rows(
     number_format_locale: str | None = None,
     date_format: str | None = None,
 ) -> None:
-    """Attach row-level import errors for unknown or invalid mapped custom fields."""
+    """Leave out unknown or invalid mapped custom field values and record them on the row.
+
+    A bad value no longer blocks its row: it is removed from custom_data, so the
+    import writes nothing for it, and the row's notes will say what was skipped.
+    """
     field_keys = {
         field_key
         for custom_data in custom_rows
@@ -339,10 +347,13 @@ async def validate_imported_custom_rows(
     definitions_by_key = {definition.field_key: definition for definition in result.scalars().all()}
 
     for row, custom_data in zip(rows, custom_rows):
-        for field_key, raw_value in custom_data.items():
+        for field_key, raw_value in list(custom_data.items()):
+            if raw_value in (None, ""):
+                continue
             definition = definitions_by_key.get(field_key)
             if definition is None:
-                row.validation_errors.append(f"Unknown custom field: {field_key}")
+                row.skipped_values.append(skipped_value(field_key, raw_value, UNKNOWN_CUSTOM_FIELD))
+                del custom_data[field_key]
                 continue
             try:
                 normalize_custom_field_value(
@@ -352,10 +363,10 @@ async def validate_imported_custom_rows(
                     number_format_locale=number_format_locale,
                     date_format=date_format,
                 )
-            except HTTPException as exc:
-                row.validation_errors.append(f"{definition.name}: {exc.detail}")
-        if row.validation_errors:
-            row.import_status = "error"
+            except HTTPException:
+                reason = _CUSTOM_FIELD_SKIP_REASONS.get(definition.field_type, NOT_RECOGNISED)
+                row.skipped_values.append(skipped_value(definition.name, raw_value, reason))
+                del custom_data[field_key]
 
 
 async def update_definition(db: AsyncSession, def_id: int, data: CustomFieldDefinitionUpdate) -> CustomFieldDefinition:
