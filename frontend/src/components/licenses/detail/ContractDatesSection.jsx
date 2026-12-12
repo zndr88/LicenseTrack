@@ -4,6 +4,7 @@ import Icon from "../../ui/Icon.jsx";
 import CopyButton from "../../ui/CopyButton.jsx";
 import DetailSectionHeader from "./DetailSectionHeader.jsx";
 import CustomFieldRows from "./CustomFieldRows.jsx";
+import { useArchiveMode } from "../../../hooks/useArchiveMode.js";
 
 export default function ContractDatesSection({
   license,
@@ -26,6 +27,7 @@ export default function ContractDatesSection({
   makeCustomFieldSaveFn,
   closeFieldEdit,
 }) {
+  const archiveMode = useArchiveMode();
   const invoiceNumbers = Array.isArray(license.invoiceNumbers)
     ? license.invoiceNumbers.filter(Boolean)
     : (license.invoiceNumber ? [license.invoiceNumber] : []);
@@ -147,7 +149,8 @@ export default function ContractDatesSection({
               {noticeAfterEnd && (
                 <div className="dp-field-warning">Notice date is after the license end date.</div>
               )}
-              {license.noticeDate && (
+              {/* Archive mode sends no notice alerts: a handled date stays visible, the action does not. */}
+              {license.noticeDate && (!archiveMode || noticeHandled) && (
                 <div className="dp-notice-handled-row">
                   {noticeHandled ? (
                     <span>Handled {formatDateTime(license.noticeHandledAt, userSettings)}</span>

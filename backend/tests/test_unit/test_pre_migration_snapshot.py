@@ -14,7 +14,9 @@ from app.services import backup_service
 def _previous_revision() -> str:
     script = ScriptDirectory.from_config(backup_service._alembic_config())
     head = script.get_revision(script.get_current_head())
-    return head.down_revision
+    # A merge migration has several parents; any one is a single older revision.
+    previous = head.down_revision
+    return previous[0] if isinstance(previous, tuple) else previous
 
 
 def _use_database(monkeypatch, db_path):

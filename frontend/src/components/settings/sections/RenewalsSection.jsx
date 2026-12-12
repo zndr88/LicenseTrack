@@ -5,8 +5,11 @@ import { SectionHeader, SectionSaveButton } from "../SectionShared.jsx";
 import { CURRENCIES } from "../../../constants/licenseData.js";
 import NumberInput, { isValidNumberValue } from "../../ui/NumberInput.jsx";
 import FieldLabel from "../../ui/FieldLabel.jsx";
+import { ArchiveModeInactiveNotice } from "./ArchiveModeSection.jsx";
+import { useArchiveMode } from "../../../hooks/useArchiveMode.js";
 
 export default function RenewalsSection({ isOpen, isDirty, onToggle, markDirty, clearDirty, globalSettings, setGlobalSettings, userSettings, onError, onToast, navGuard }) {
+  const archiveMode = useArchiveMode();
   const [saving, setSaving] = useState(false);
   const [showOtherCurrencies, setShowOtherCurrencies] = useState(false);
   // Keep the admin's display currency and every currency with a saved or
@@ -76,6 +79,7 @@ export default function RenewalsSection({ isOpen, isDirty, onToggle, markDirty, 
       <SectionHeader sectionKey="renewals" icon="refresh" title="Renewals" description="Renewal workbench configuration (global)" iconColor="var(--purple)" isOpen={isOpen} isDirty={isDirty} onToggle={onToggle} />
       <div className={`setsec-body${isOpen ? " open" : ""}`}>
         <div className="setsec-inner">
+          {archiveMode && <ArchiveModeInactiveNotice what="These renewal settings" />}
           <div className="set-section-stack">
             <div className="fr">
               <div className="fg">

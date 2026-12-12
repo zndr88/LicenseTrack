@@ -7,9 +7,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.dependencies import require_editor_or_admin
 from app.models.user import User
+from app.services.archive_mode import require_procurement_enabled
 from app.services.sourcing_export_service import build_sourcing_export_csv
 
-router = APIRouter(prefix="/api/sourcing", tags=["sourcing"])
+router = APIRouter(
+    prefix="/api/sourcing",
+    tags=["sourcing"],
+    # Writes are refused in archive mode; reads stay open.
+    dependencies=[Depends(require_procurement_enabled)],
+)
 
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 

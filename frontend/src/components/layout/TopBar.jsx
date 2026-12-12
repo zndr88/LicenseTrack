@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef } from "react";
 import { ROLE_LABELS } from "../../constants/permissions.js";
 import Icon from "../ui/Icon.jsx";
+import { useArchiveMode } from "../../hooks/useArchiveMode.js";
 
 export default function TopBar({ page, onNavigate, currentUser, notifications, notificationsAvailable = false, notificationsLoading = false, onLogout, perms, onAddLicense }) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const archiveMode = useArchiveMode();
   const role = currentUser.role;
   const userDisplayName = currentUser.name || currentUser.username || "User";
   const userAvatar = currentUser.avatar || userDisplayName.slice(0, 2).toUpperCase();
@@ -75,7 +77,6 @@ export default function TopBar({ page, onNavigate, currentUser, notifications, n
 
       {/* Right zone */}
       <div className="topbar-right">
-        {/* Notifications bell */}
         <button
           type="button"
           className={`topbar-icon-btn${page === "help" ? " active" : ""}`}
@@ -86,6 +87,8 @@ export default function TopBar({ page, onNavigate, currentUser, notifications, n
           <Icon name="circle-help" size={17} />
         </button>
 
+        {/* Notifications bell: no alerts in archive mode */}
+        {!archiveMode && (
         <button
           type="button"
           className="topbar-icon-btn"
@@ -97,6 +100,7 @@ export default function TopBar({ page, onNavigate, currentUser, notifications, n
             <span className="topbar-badge">{notifications.length}</span>
           )}
         </button>
+        )}
 
         {/* Avatar + dropdown */}
         <div ref={dropdownRef} style={{ position: "relative" }}>

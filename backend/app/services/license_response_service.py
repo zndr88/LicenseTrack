@@ -17,6 +17,7 @@ from app.models.custom_fields import CustomFieldValue
 from app.models.document import ProcurementDocument
 from app.schemas.custom_fields import CustomFieldValueResponse
 from app.schemas.license import LicenseResponse
+from app.services.archive_mode import alert_window_days
 from app.services.document_availability_service import inspect_document_availability
 from app.services.document_availability_service import get_document_storage_base
 from app.services.license_service import (
@@ -40,9 +41,8 @@ async def get_mandatory_fields(db: AsyncSession) -> dict:
 
 
 async def get_notification_days(db: AsyncSession) -> int:
-    """Return the configured expiration warning window in days."""
-    global_settings = await _get_cached_global_settings(db)
-    return int(global_settings.notification_days) if global_settings else DEFAULT_NOTIFICATION_DAYS
+    """Return the expiration warning window in days (none in archive mode)."""
+    return alert_window_days(await _get_cached_global_settings(db))
 
 
 async def get_renewal_action_days(db: AsyncSession) -> int:

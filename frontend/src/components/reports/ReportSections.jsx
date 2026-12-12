@@ -5,6 +5,7 @@ import PublisherBreakdownSection from "./PublisherBreakdownSection.jsx";
 import RenewalCalendarSection from "./RenewalCalendarSection.jsx";
 import PerpetualMaintenanceSection from "./PerpetualMaintenanceSection.jsx";
 import PurchaseOrderSection from "./PurchaseOrderSection.jsx";
+import { useArchiveMode } from "../../hooks/useArchiveMode.js";
 
 export default function ReportSections({
   filteredCount,
@@ -28,6 +29,7 @@ export default function ReportSections({
   onClearFilters,
   forceOpen,
 }) {
+  const archiveMode = useArchiveMode();
   const defaultOpenSections = {
     costForecast: false,
     publisherVendor: false,
@@ -102,14 +104,17 @@ export default function ReportSections({
         forceOpen={forceOpen}
       />
 
-      <RenewalCalendarSection
-        renewalData={renewalData}
-        locale={locale}
-        singleCurrency={singleCurrency}
-        isOpen={openSections.renewal}
-        onToggle={toggleSection}
-        forceOpen={forceOpen}
-      />
+      {/* Archive mode starts no renewals: no renewal calendar. */}
+      {!archiveMode && (
+        <RenewalCalendarSection
+          renewalData={renewalData}
+          locale={locale}
+          singleCurrency={singleCurrency}
+          isOpen={openSections.renewal}
+          onToggle={toggleSection}
+          forceOpen={forceOpen}
+        />
+      )}
 
       <PerpetualMaintenanceSection
         data={perpetualMaintenanceData}

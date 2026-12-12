@@ -18,6 +18,7 @@ export function normalizeGlobalSettings(data, current) {
     ...current,
     mandatoryFields: data.mandatory_fields ?? current.mandatoryFields,
     sessionTimeout: data.session_timeout ?? current.sessionTimeout,
+    archiveMode: data.archive_mode ?? current.archiveMode ?? false,
     passwordMinLength: data.password_min_length ?? current.passwordMinLength,
     storagePath: data.storage_path ?? current.storagePath,
     notificationDays: data.notification_days ?? current.notificationDays,
@@ -77,6 +78,7 @@ export function normalizePublicGlobalSettings(data, current) {
   return {
     ...current,
     sessionTimeout: data.session_timeout ?? current.sessionTimeout,
+    archiveMode: data.archive_mode ?? current.archiveMode ?? false,
     mandatoryFields: data.mandatory_fields ?? current.mandatoryFields,
     notificationDays: data.notification_days ?? current.notificationDays,
     noticeNotificationDays: data.notice_notification_days ?? current.noticeNotificationDays,

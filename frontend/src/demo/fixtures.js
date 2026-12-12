@@ -14,7 +14,7 @@ import { isNonExpiringLicenseType } from "../utils/licenseTypeRules.js";
  * LicenseResponse, SourcingItemResponse, SourcingItemSummary, PendingOrderResponse.
  */
 
-const NOTIFICATION_DAYS = 30;
+export const NOTIFICATION_DAYS = 30;
 
 // Mirrors backend/app/services/license_service.py::compute_expiration_status
 // (re-verified 2026-09-24 against 1.1.24). Priority:
@@ -32,6 +32,7 @@ export function computeExpirationStatus({
   successorStartDate,
   startDate,
   endDate,
+  notificationDays = NOTIFICATION_DAYS,
 }) {
   if (isRetired) return "retired";
   if (lifecycleStatus === "legacy") return "legacy";
@@ -43,7 +44,7 @@ export function computeExpirationStatus({
     if (!renewedToId && lifecycleStatus === "renewed") return "renewed";
     return "expired";
   }
-  if (days <= NOTIFICATION_DAYS) return "expiring";
+  if (days <= notificationDays) return "expiring";
   return "active";
 }
 

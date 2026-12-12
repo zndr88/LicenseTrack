@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContract } from "./api/contracts.js";
 import { getNotifications } from "./api/notifications.js";
@@ -30,16 +30,19 @@ function buildSidebarStats(stats, orders) {
   };
 }
 
-async function fetchPortfolioStats(queryClient) {
+async function fetchPortfolioStats(queryClient, archiveMode) {
   const [stats, orders] = await Promise.all([
     queryClient.fetchQuery({
       queryKey: queryKeys.licenseStats,
       queryFn: fetchLicenseStats,
     }),
-    queryClient.fetchQuery({
-      queryKey: queryKeys.pendingOrders,
-      queryFn: fetchPendingOrders,
-    }),
+    // Archive mode hides Pending Orders, so its list is not requested.
+    archiveMode
+      ? []
+      : queryClient.fetchQuery({
+        queryKey: queryKeys.pendingOrders,
+        queryFn: fetchPendingOrders,
+      }),
   ]);
   return buildSidebarStats(stats, orders);
 }
@@ -52,6 +55,8 @@ import { useAppNavigation } from "./hooks/useAppNavigation.js";
 import { useUrlSync } from "./hooks/useUrlSync.js";
 import { useAppSettings } from "./hooks/useAppSettings.js";
 import { useAuth } from "./hooks/useAuth.js";
+import { ArchiveModeContext } from "./hooks/useArchiveMode.js";
+import { DEFAULT_PAGE, isPageAvailable } from "./utils/appRoutes.js";
 import { useLicenseCreation } from "./hooks/useLicenseCreation.js";
 import { useToast } from "./hooks/useToast.js";
 import MessageBanner from "./components/ui/MessageBanner.jsx";
@@ -88,19 +93,26 @@ export default function App() {
     showToast,
   });
 
+  const archiveMode = globalSettings.archiveMode === true;
+  // Until settings load, archive mode is unknown: requests for pages it may
+  // hide wait for it.
+  const archiveModeValue = typeof globalSettings.archiveMode === "boolean" ? globalSettings.archiveMode : null;
+  const procurementDataEnabled = archiveModeValue === false;
+
   const notificationQuery = useQuery({
     queryKey: queryKeys.notifications,
     queryFn: fetchNotifications,
-    enabled: !!currentUser,
+    enabled: !!currentUser && procurementDataEnabled,
     placeholderData: keepPreviousData,
   });
-  const notifications = Array.isArray(notificationQuery.data) ? notificationQuery.data : [];
-  const notificationDataAvailable = Array.isArray(notificationQuery.data);
+  const notifications = !archiveMode && Array.isArray(notificationQuery.data) ? notificationQuery.data : [];
+  const notificationDataAvailable = !archiveMode && Array.isArray(notificationQuery.data);
 
+  // Switching archive mode reloads every query (below), so the key stays the same.
   const { data: sidebarStats = DEFAULT_SIDEBAR_STATS } = useQuery({
     queryKey: queryKeys.portfolioStats,
-    queryFn: () => fetchPortfolioStats(queryClient),
-    enabled: !!currentUser,
+    queryFn: () => fetchPortfolioStats(queryClient, archiveMode),
+    enabled: !!currentUser && archiveModeValue !== null,
   });
 
   const navigation = useAppNavigation({
@@ -143,6 +155,22 @@ export default function App() {
     interceptLeave,
   });
 
+  // Switching archive mode changes statuses and what each page shows: reload
+  // everything. The first value after sign-in is a load, not a switch.
+  const loadedArchiveModeRef = useRef(undefined);
+  useEffect(() => {
+    const value = globalSettings.archiveMode;
+    if (typeof value !== "boolean") return;
+    const previous = loadedArchiveModeRef.current;
+    loadedArchiveModeRef.current = value;
+    if (typeof previous === "boolean" && previous !== value) queryClient.resetQueries();
+  }, [globalSettings.archiveMode, queryClient]);
+
+  // A page hidden in archive mode (also reached by an old link) opens License Overview.
+  useEffect(() => {
+    if (!isPageAvailable(page, archiveMode)) setPage(DEFAULT_PAGE);
+  }, [page, archiveMode, setPage]);
+
   const handleSidebarStatsChange = useCallback((s) => {
     queryClient.setQueryData(queryKeys.portfolioStats, s);
   }, [queryClient]);
@@ -181,6 +209,7 @@ export default function App() {
 
   return (
     <NumberFormatContext.Provider value={numberFormatSettings}>
+    <ArchiveModeContext.Provider value={archiveModeValue}>
     <div className="app" style={{ paddingLeft: sidebarW }}>
       <Sidebar
         page={page}
@@ -262,6 +291,7 @@ export default function App() {
 
       <MessageBanner floating message={toast} onDismiss={dismissToast} />
     </div>
+    </ArchiveModeContext.Provider>
     </NumberFormatContext.Provider>
   );
 }

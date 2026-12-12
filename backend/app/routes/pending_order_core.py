@@ -13,6 +13,7 @@ from app.schemas.pending_order import (
     PendingOrderUpdate,
 )
 from app.services import storage
+from app.services.archive_mode import require_procurement_enabled
 from app.services.audit_service import diff_fields, log_event
 from app.services.document_availability_service import get_document_storage_base
 from app.services.pending_order_service import (
@@ -26,7 +27,12 @@ from app.services.pending_order_service import (
     to_pending_order_response,
 )
 
-router = APIRouter(prefix="/api/pending-orders", tags=["pending-orders"])
+router = APIRouter(
+    prefix="/api/pending-orders",
+    tags=["pending-orders"],
+    # Writes are refused in archive mode; reads stay open.
+    dependencies=[Depends(require_procurement_enabled)],
+)
 
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 

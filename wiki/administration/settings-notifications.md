@@ -43,6 +43,41 @@ Sessions** as **Sign out after inactivity (minutes)**: 30 by default, from 5 to
 1440. The new value applies to every session straight away, so lowering it can
 sign out people who are currently signed in.
 
+## Archive mode
+
+Archive mode turns LicenseTrack into a record of finished purchases. An
+administrator turns it on under **Admin Settings > General > Archive Mode**.
+
+What keeps working:
+
+- adding and editing licenses, documents and contracts
+- CSV import and export, reports, backups and the audit log
+- **Link Existing Successor**, so a new term can still follow the old one
+- **Email Supplier** and clickable addresses, which open your own mail program
+- the purchase history of a license, with its old quotes and invoices
+
+What stops:
+
+- alert emails and the manager digest, including **Send now**
+- the bell, the Notifications page and the attention list on License Overview
+- the Sourcing, Pending Orders and Renewals pages; old links to them open
+  License Overview, and the API refuses changes to them
+- starting a renewal, the renewal calendar and the cost forecast in Reports
+- the "Expiring" status: a license is Active until its end date and Expired
+  after it, shown without the red warning
+
+The alert and renewal settings, and each license's own alert choices, are kept
+and apply again when archive mode is turned off.
+
+Archive mode can only be turned on when no sourcing request, pending order or
+renewal is open. LicenseTrack lists what is still open; finish or cancel it
+first.
+
+!!! warning "Turning archive mode off"
+    Alerts start again straight away. The next daily run may send a large batch
+    of emails for everything that is now due. LicenseTrack asks before it turns
+    archive mode off.
+
 ## Completeness and custom fields
 
 Admins choose which supported fields and evidence categories contribute to

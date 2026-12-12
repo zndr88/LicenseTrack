@@ -4,6 +4,7 @@ from sqlalchemy.orm import selectinload
 
 from app.models.license import License
 from app.schemas.license import LicenseResponse
+from app.services.archive_mode import alert_window_days
 from app.services.license_response_service import (
     enrich_license_response,
     get_custom_field_values_by_license_id,
@@ -38,7 +39,7 @@ async def build_conversion_response(
 
     gs = await _get_cached_global_settings(db)
     mandatory_fields = (gs.mandatory_fields if gs else {}) or {}
-    notification_days = int(gs.notification_days) if gs else 30
+    notification_days = alert_window_days(gs)
     storage_base = (gs.storage_path if gs else "") or None
 
     responses: list[LicenseResponse] = []

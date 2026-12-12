@@ -14,6 +14,12 @@ const SMTP_ENCRYPTION_OPTIONS = [
   { value: "tls", label: "TLS / SSL" },
 ];
 
+const SKIP_REASONS = {
+  archive_mode: { detail: "Skipped because archive mode is on.", toast: "Notifications skipped: archive mode is on." },
+  email_disabled: { detail: "Skipped because email notifications are disabled.", toast: "Notifications skipped: email is disabled." },
+  smtp_not_configured: { detail: "Skipped because SMTP is not configured.", toast: "Notifications skipped: SMTP is not configured." },
+};
+
 function notificationOutcomeLabel(status, summary) {
   const sent = Number(summary?.budget_owner_emails_sent ?? 0);
   const digest = summary?.digest_sent ? "The manager digest was sent." : "No manager digest was sent.";
@@ -24,7 +30,7 @@ function notificationOutcomeLabel(status, summary) {
     case "partial": return `Partially completed: ${sent} owner email(s) sent; ${blocked} recipient(s) blocked and ${failed} delivery failure(s).`;
     case "blocked": return `Blocked by recipient policy: ${blocked} recipient(s) were not allowed.`;
     case "failed": return "Failed before all intended notification messages were delivered.";
-    case "skipped": return summary?.reason === "email_disabled" ? "Skipped because email notifications are disabled." : "Skipped because SMTP is not configured.";
+    case "skipped": return SKIP_REASONS[summary?.reason]?.detail ?? SKIP_REASONS.smtp_not_configured.detail;
     case "no_work": return "No eligible notification items were found.";
     default: return "Notification run status is unavailable.";
   }
@@ -34,7 +40,7 @@ function notificationToastMessage(summary) {
   const status = summary?.status;
   if (status === "success") return "Notifications sent successfully.";
   if (status === "no_work") return "No eligible notifications were found.";
-  if (status === "skipped") return summary.reason === "email_disabled" ? "Notifications skipped: email is disabled." : "Notifications skipped: SMTP is not configured.";
+  if (status === "skipped") return SKIP_REASONS[summary.reason]?.toast ?? SKIP_REASONS.smtp_not_configured.toast;
   if (status === "blocked") return `Notifications blocked: ${summary.blocked?.length ?? 0} recipient(s) failed the allowed-domain check.`;
   if (status === "partial") return `Notifications partially sent: ${summary.budget_owner_emails_sent ?? 0} owner email(s) delivered; ${summary.blocked?.length ?? 0} blocked, ${summary.errors?.length ?? 0} failed.`;
   if (status === "failed") return "Notifications failed before all intended messages were delivered.";
