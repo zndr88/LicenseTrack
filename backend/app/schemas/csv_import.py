@@ -141,8 +141,8 @@ class ImportWarningSummary(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
     defaulted_currency_count: int = 0  # rows where currency was absent/blank
-    # Retained as zero-valued compatibility fields. Invalid enums and dates are
-    # hard row errors and are not accepted warning categories.
+    # Retained as zero-valued compatibility fields. Unreadable enums and dates
+    # are counted in skipped_value_count instead.
     defaulted_enum_count: int = 0
     ambiguous_date_count: int = 0
     inferred_parent_count: int = 0  # maintenance rows whose parent was inferred from batch
@@ -150,6 +150,7 @@ class ImportWarningSummary(BaseModel):
     price_mismatch_count: int = 0  # rows whose Qty x Unit Price differs sharply from Line Total
     expired_maintenance_count: int = 0  # rows whose included maintenance coverage has ended
     legacy_unlinked_maintenance_count: int = 0  # explicitly selected parentless maintenance creates
+    skipped_value_count: int = 0  # values left out of importable rows and noted on the license
     rows_with_warnings_count: int = 0  # non-error rows accepted with any non-fatal warning
 
     @computed_field  # type: ignore[misc]
@@ -163,6 +164,7 @@ class ImportWarningSummary(BaseModel):
             or self.price_mismatch_count > 0
             or self.expired_maintenance_count > 0
             or self.legacy_unlinked_maintenance_count > 0
+            or self.skipped_value_count > 0
         )
 
 
@@ -202,6 +204,8 @@ class CSVImportPreviewRow(BaseModel):
     import_status: str  # "legacy_exempt" | "active" | "legacy_incomplete" | "error"
     validation_errors: list[str] = []
     warnings: list[str] = []
+    skipped_values: list[str] = []  # values left out; each is added to the license notes
+    end_date_skipped: bool = False  # the file had an end date that could not be read
     duplicate_warnings: list[DuplicateWarning] = []
     import_action: str = "create"  # "create" | "update"
     matched_license_id: Optional[int] = None
