@@ -28,6 +28,10 @@ contracts will be called out under a **Breaking** heading in future releases.
 - Admins can set how long LicenseTrack waits before signing out an inactive
   user, under Admin Settings > General > Sign-in Sessions (5 to 1440 minutes,
   30 by default). A new value applies to everyone straight away.
+- A company stylesheet: put `custom.css` beside the storage folder (for example
+  `/data/custom.css`), or point `CUSTOM_CSS_PATH` at one, to restyle every page,
+  including sign-in. It lives with your data, so it survives updates. See
+  "Company stylesheet" in the deployment guide.
 
 ### Changed
 
