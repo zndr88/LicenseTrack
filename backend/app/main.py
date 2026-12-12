@@ -51,6 +51,7 @@ from app.routes import (
     contract_folders,
     contracts,
     csv_import,
+    custom_css,
     custom_fields,
     document_actions,
     document_processing,
@@ -393,6 +394,7 @@ app.include_router(audit_log.router)
 app.include_router(custom_fields.bulk_router)
 app.include_router(custom_fields.definitions_router)
 app.include_router(custom_fields.values_router)
+app.include_router(custom_css.router)
 
 
 @app.get("/api/health")

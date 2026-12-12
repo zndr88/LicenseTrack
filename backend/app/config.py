@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     # copies of the app start; the app then refuses to start on an old schema.
     RUN_MIGRATIONS_ON_STARTUP: bool = True
     STORAGE_PATH: str = "./storage"
+    # Company stylesheet served at /custom.css. Empty means custom.css beside
+    # the storage folder (for example /data/custom.css in the container).
+    CUSTOM_CSS_PATH: str = ""
     JWT_SECRET: str = ""
     TOKEN_EXPIRY: int = 1440  # minutes; default 24h
     CORS_ORIGINS: str = "http://localhost:5173"

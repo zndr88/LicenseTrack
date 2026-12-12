@@ -11,6 +11,7 @@ services:
       - DATABASE_URL=${DATABASE_URL:-sqlite+aiosqlite:////data/licenses.db}
       - RUN_MIGRATIONS_ON_STARTUP=${RUN_MIGRATIONS_ON_STARTUP:-true}
       - STORAGE_PATH=${STORAGE_PATH:-/data/storage}
+      - CUSTOM_CSS_PATH=${CUSTOM_CSS_PATH:-}
       - BACKUP_LOCATION=${BACKUP_LOCATION:-/data/backups}
       - RESTART_AFTER_RESTORE=${RESTART_AFTER_RESTORE:-true}
       - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:8080}

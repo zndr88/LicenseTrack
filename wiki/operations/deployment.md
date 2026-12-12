@@ -53,6 +53,7 @@ All variables are read from `.env` at container start. Restart the container aft
 | `DATABASE_URL` | No | `sqlite+aiosqlite:////data/licenses.db` | Database connection string. SQLite (default; keep the file on a local disk, not a network share) or PostgreSQL 16+: `postgresql+psycopg://USER:PASSWORD@HOST:5432/DATABASE`. See [Using PostgreSQL](#using-postgresql). |
 | `RUN_MIGRATIONS_ON_STARTUP` | No | `true` | Upgrade the database schema at startup. Set `false` when upgrades run as a separate step; the app then refuses to start until the schema is current. |
 | `STORAGE_PATH` | No | `/data/storage` | Uploaded document storage path. |
+| `CUSTOM_CSS_PATH` | No | empty | Company stylesheet. Empty means `custom.css` beside the storage folder, for example `/data/custom.css`. See [Company stylesheet](#company-stylesheet). |
 | `BACKUP_LOCATION` | No | `/data/backups` | Database backup output path. |
 | `RESTART_AFTER_RESTORE` | No | `true` in Docker Compose, `false` in direct backend runs | Exit the backend after database restore so a process manager can restart it. Set `false` for local development without a restart supervisor. |
 | `ADMIN_PASSWORD` | Operationally yes | none | Initial admin password for the seeded local `admin` account. Startup rejects blank/common defaults. |
@@ -207,6 +208,7 @@ The volume is mounted at `/data` and contains:
 - `/data/licenses.db`
 - `/data/storage/`
 - `/data/backups/`
+- `/data/custom.css`, if you add a [company stylesheet](#company-stylesheet)
 
 SQLite runs in WAL mode, so the database folder also holds `licenses.db-wal` and
 `licenses.db-shm` while the app runs. They belong to the database: never delete
@@ -225,6 +227,37 @@ docker run --rm \
 ```
 
 Docker Compose prefixes named volumes with the Compose project name, which usually comes from the install folder name. If you move an install from one folder/project name to another, Compose may create a new empty volume unless you point it at the existing one. See [Upgrading LicenseTrack](upgrade.md) before replacing release folders.
+
+## Company stylesheet
+
+LicenseTrack loads `/custom.css` on every page, including the sign-in page,
+after its own styles. The server reads it from `custom.css` beside the storage
+folder: `/data/custom.css` in the container, `/var/lib/licensetrack/custom.css`
+in the native install. Set `CUSTOM_CSS_PATH` to use another file. Because the
+file lives with your data and not with the application, it survives updates.
+
+- No file means no change: the server then sends an empty stylesheet.
+- Changes show up on the next page load; no restart is needed.
+- The file must be readable by the LicenseTrack process.
+- Images must be embedded as `data:` URIs. The page's security policy blocks
+  images and fonts from other servers.
+- The file is not part of the in-app database backup. Back it up with the data
+  folder.
+
+Colours come from CSS variables, so overriding them is the most stable way to
+restyle the app. Override them with the `:root[data-theme]` selector, which
+wins over every built-in theme:
+
+```css
+:root[data-theme] {
+  --bg-0: #1e3a8a;   /* page background */
+  --bg-1: #1d4ed8;   /* panels and cards */
+}
+```
+
+The variable names are listed at the top of `frontend/src/styles/foundation.css`
+for each theme. Rules for specific screens also work, but class names can change
+between releases; check the stylesheet after an update.
 
 ## Database backup and restore
 
