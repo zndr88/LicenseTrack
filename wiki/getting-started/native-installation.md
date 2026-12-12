@@ -129,6 +129,7 @@ Run `./install.sh --help` for every Advanced automation flag. Command-line flags
 | Uploaded documents | `/var/lib/licensetrack/storage/` |
 | Official Extension packages | `/var/lib/licensetrack/plugins/` |
 | Database backups | `/var/lib/licensetrack/backups/` |
+| Company stylesheet (optional) | `/var/lib/licensetrack/custom.css` |
 | Upgrade snapshots | `/var/backups/licensetrack/upgrades/` |
 | Protected environment | `/etc/licensetrack/licensetrack.env` |
 | Install state | `/etc/licensetrack/install.json` |

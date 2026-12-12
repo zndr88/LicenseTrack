@@ -7,6 +7,8 @@
     <!-- Public-sector friendly default: no external font/CDN dependencies. -->
   </head>
   <body>
+    <!-- Company stylesheet from the server (empty when none is set). In the body so it loads after the app's own styles. -->
+    <link rel="stylesheet" href="/custom.css" vite-ignore />
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
