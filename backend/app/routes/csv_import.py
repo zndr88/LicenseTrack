@@ -59,6 +59,7 @@ from app.services.import_.reference_resolution import (
 from app.services.import_.mapped_parser import parse_mapped_csv
 from app.services.import_.mapped_parser import validate_mapped_import
 from app.services.money import SUPPORTED_NUMBER_FORMAT_LOCALES
+from app.services.upload_limits import read_upload
 
 log = logging.getLogger(__name__)
 
@@ -188,7 +189,7 @@ async def analyze_import(
     """Analyze a CSV file: return matched columns, unrecognized columns with
     sample values, and missing required fields. Nothing is written to the database."""
     _reject_non_csv(file)
-    contents = await file.read()
+    contents = await read_upload(file)
     if not contents:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The uploaded file is empty")
     _validate_csv_headers(contents)
@@ -228,7 +229,7 @@ async def preview_import(
     """Parse and validate a CSV file (native auto-map flow). Returns per-row
     classification and counts - nothing is written to the database."""
     _reject_non_csv(file)
-    contents = await file.read()
+    contents = await read_upload(file)
     if not contents:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The uploaded file is empty")
     _validate_csv_headers(contents)
@@ -261,7 +262,7 @@ async def preview_mapped_import(
 ) -> CSVImportPreviewResponse:
     """Preview a CSV import after the user has resolved column mappings."""
     _reject_non_csv(file)
-    contents = await file.read()
+    contents = await read_upload(file)
     if not contents:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The uploaded file is empty")
     _validate_csv_headers(contents)
@@ -299,7 +300,7 @@ async def execute_import(
     or the endpoint returns 409 with the warning summary.
     """
     _reject_non_csv(file)
-    contents = await file.read()
+    contents = await read_upload(file)
     if not contents:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The uploaded file is empty")
     _validate_csv_headers(contents)
@@ -385,7 +386,7 @@ async def confirm_import(
     or the endpoint returns 409 with the warning summary.
     """
     _reject_non_csv(file)
-    contents = await file.read()
+    contents = await read_upload(file)
     if not contents:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The uploaded file is empty")
     _validate_csv_headers(contents)

@@ -1,3 +1,5 @@
+import io
+
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 from fastapi import HTTPException
@@ -5,7 +7,8 @@ from fastapi import HTTPException
 
 def make_upload_file(content: bytes, filename: str, content_type: str = "application/pdf") -> MagicMock:
     f = MagicMock()
-    f.read = AsyncMock(return_value=content)
+    # Reads like a real file: chunks, then empty bytes at the end.
+    f.read = AsyncMock(side_effect=io.BytesIO(content).read)
     f.filename = filename
     f.content_type = content_type
     return f
