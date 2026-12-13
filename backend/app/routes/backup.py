@@ -39,6 +39,7 @@ from app.services.backup_service import (
 )
 from app.services.restore_maintenance import restore_maintenance
 from app.services.settings_service import invalidate_global_settings_cache
+from app.services.upload_limits import read_upload
 from app.schemas.request_base import RequestModel
 
 log = logging.getLogger(__name__)
@@ -133,7 +134,7 @@ async def restore_backup(
     if not (file.filename or "").lower().endswith(".zip"):
         raise HTTPException(status_code=422, detail="File must be a .zip archive.")
 
-    content = await file.read()
+    content = await read_upload(file)
     max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
     if len(content) > max_bytes:
         raise HTTPException(

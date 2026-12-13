@@ -48,6 +48,7 @@ from app.services.plugin_runtime_service import (
 )
 from app.services.plugin_settings_service import PluginSettingsError, read_plugin_settings, update_plugin_settings
 from app.services.plugin_signature_service import load_trusted_extension_keys
+from app.services.upload_limits import read_upload
 
 status_router = APIRouter(prefix="/api/plugins", tags=["official-extensions"])
 router = APIRouter(
@@ -76,7 +77,7 @@ async def _read_plugin_upload(file: UploadFile) -> bytes:
         raise HTTPException(status_code=422, detail="File must be a .zip archive.")
 
     max_bytes = settings.MAX_PLUGIN_PACKAGE_SIZE_MB * 1024 * 1024
-    content = await file.read()
+    content = await read_upload(file, settings.MAX_PLUGIN_PACKAGE_SIZE_MB)
     if len(content) > max_bytes:
         raise HTTPException(
             status_code=413,

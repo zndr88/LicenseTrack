@@ -56,7 +56,7 @@ All variables are read from `.env` at container start. Restart the container aft
 | `CUSTOM_CSS_PATH` | No | empty | Company stylesheet. Empty means `custom.css` beside the storage folder, for example `/data/custom.css`. See [Company stylesheet](#company-stylesheet). |
 | `BACKUP_LOCATION` | No | `/data/backups` | Database backup output path. |
 | `RESTART_AFTER_RESTORE` | No | `true` in Docker Compose, `false` in direct backend runs | Exit the backend after database restore so a process manager can restart it. Set `false` for local development without a restart supervisor. |
-| `ADMIN_PASSWORD` | Operationally yes | none | Initial admin password for the seeded local `admin` account. Startup rejects blank/common defaults. |
+| `ADMIN_PASSWORD` | On the first start | none | Initial admin password for the seeded local `admin` account. Read only when that account is created; the first start rejects blank/common defaults. Remove it after the first sign-in. |
 | `TOKEN_EXPIRY` | No | `1440` | Session lifetime in minutes when no inactivity sign-out is set. The sign-out time itself is set in Admin Settings > General > Sign-in Sessions. |
 | `OIDC_STATE_SECRET` | No | falls back to `JWT_SECRET` | Secret used for OIDC flow state. |
 | `ALLOW_HTTP_OIDC_DISCOVERY` | No | `false` | Unsafe testing-only allowance for plain-HTTP OIDC discovery. Leave disabled in production. |
@@ -187,8 +187,8 @@ What is different on PostgreSQL:
 On startup the backend:
 
 - creates the schema in an empty PostgreSQL database, or upgrades the database schema to the current release (after taking a pre-upgrade snapshot of a SQLite database), unless `RUN_MIGRATIONS_ON_STARTUP` is `false`; then it only checks that the schema is current and refuses to start if not;
-- validates `JWT_SECRET` and `ADMIN_PASSWORD`;
-- seeds the local break-glass `admin` user, `GlobalSettings`, and admin `UserSettings` if the database has not been seeded;
+- validates `JWT_SECRET`;
+- seeds the local break-glass `admin` user, `GlobalSettings`, and admin `UserSettings` if the database has not been seeded, and only then validates `ADMIN_PASSWORD`;
 - starts the background scheduler.
 
 To upgrade the database as a separate step, run `python -m app.upgrade` from the

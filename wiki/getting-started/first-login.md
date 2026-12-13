@@ -18,6 +18,16 @@ Set and save your new password. This is your **break-glass admin password** for 
 
 Log in with the new password and the setup is complete.
 
+!!! tip "Remove the initial password from the configuration"
+    LicenseTrack only reads the initial admin password on the very first start,
+    to create the `admin` account. After you have changed it, delete the
+    `ADMIN_PASSWORD` line from `.env` (containers) or from
+    `/etc/licensetrack/licensetrack.env` (native install), then restart. The
+    file otherwise keeps a password in plain text that you no longer use, and
+    native upgrade backups include that file. If you ever go back to a release
+    older than 1.2.3, put a strong value back first: those releases refuse to
+    start without it.
+
 ![The LicenseTrack dashboard after first login](../assets/login-03-dashboard.png)
 
 ## Make it yours

@@ -312,7 +312,18 @@ async def test_oidc_user_cannot_use_local_login(db_session, test_app):
     await db_session.commit()
 
     resp = await test_app.post("/api/auth/login", json={"username": "oidcuser", "password": "anything"})
-    assert resp.status_code == 400
+    assert resp.status_code == 401
+
+
+async def test_sso_account_and_unknown_user_get_the_same_sign_in_answer(db_session, test_app):
+    db_session.add(_make_user("ssouser", "itspassword", auth_provider=AuthProvider.oidc))
+    await db_session.commit()
+
+    sso = await test_app.post("/api/auth/login", json={"username": "ssouser", "password": "itspassword"})
+    unknown = await test_app.post("/api/auth/login", json={"username": "nobody", "password": "itspassword"})
+
+    assert sso.status_code == unknown.status_code == 401
+    assert sso.json() == unknown.json() == {"detail": "Invalid credentials"}
 
 
 async def test_wrong_password_returns_401(db_session, test_app):

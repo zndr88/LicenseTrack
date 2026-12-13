@@ -193,3 +193,5 @@ For data-retention choices and complete host cleanup, see
 ## First login
 
 Open the public URL, sign in as `admin`, and use the password supplied during installation. Continue with [First launch & login](first-login.md).
+
+The installer writes the initial password to `/etc/licensetrack/licensetrack.env`. Once you have changed it at first sign-in, delete the `ADMIN_PASSWORD` line from that file and run `sudo systemctl restart licensetrack`.

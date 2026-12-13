@@ -22,6 +22,7 @@ from app.services.document_availability_service import get_document_storage_base
 from app.services.sourcing_service import (
     get_sourcing_request_or_404,
 )
+from app.services.upload_limits import read_upload
 
 router = APIRouter(
     prefix="/api/sourcing",
@@ -52,7 +53,7 @@ async def upload_sourcing_quote_document(
         target = await db.get(SourcingItem, target_sourcing_item_id) if target_sourcing_item_id else None
         if target is None or target.sourcing_request_id != request_id:
             raise HTTPException(status_code=422, detail="Select a line in this sourcing request for the Single document.")
-    content = await file.read()
+    content = await read_upload(file)
     storage.validate_upload(file, content)
     await file.seek(0)
 

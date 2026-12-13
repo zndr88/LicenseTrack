@@ -34,6 +34,7 @@ from app.services.contract_storage_service import (
     validate_contract_upload,
 )
 from app.services.document_availability_service import get_document_storage_base, with_file_availability
+from app.services.upload_limits import read_upload
 
 router = APIRouter(tags=["contract-documents"])
 logger = logging.getLogger(__name__)
@@ -50,7 +51,7 @@ async def _save_contract_document(
     request: Request,
     current_user: User,
 ) -> ContractDocumentResponse:
-    content = await file.read()
+    content = await read_upload(file)
     validate_contract_upload(file, content)
     await file.seek(0)
 

@@ -57,6 +57,15 @@ async def create_api_token(
     db: DbSession,
     admin: User = Depends(require_admin),
 ) -> ApiTokenCreateResponse:
+    # A token can only hand out the scopes it holds itself; a signed-in admin can grant any scope.
+    caller_scopes = getattr(request.state, "api_token_scopes", None)
+    if caller_scopes is not None:
+        not_held = sorted(set(payload.scopes) - set(caller_scopes))
+        if not_held:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"An API token can only grant scopes it has itself. Not held: {', '.join(not_held)}",
+            )
     raw_token = generate_api_token()
     token = ApiToken(
         name=payload.name.strip(),

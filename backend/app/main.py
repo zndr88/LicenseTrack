@@ -13,6 +13,7 @@ from sqlalchemy.exc import OperationalError
 
 from app.config import settings
 from app.request_context import current_request
+from app.services.upload_limits import UploadSizeLimitMiddleware
 
 logging.basicConfig(
     level=settings.LOG_LEVEL.upper(),
@@ -136,16 +137,17 @@ async def lifespan(app: FastAPI):
         )
         sys.exit(1)
 
-    admin_pw = settings.ADMIN_PASSWORD or ""
-    if admin_pw.lower() in ("admin", "password", "", "changeme", "changeme_required"):
-        logger.critical(
-            "ADMIN_PASSWORD is set to a default or blank value. Set a strong password in your .env file and restart."
-        )
-        sys.exit(1)
-
+    from app.seed import WeakAdminPasswordError
     from app.seed import seed as run_seed
 
-    await run_seed()
+    try:
+        await run_seed()
+    except WeakAdminPasswordError:
+        logger.critical(
+            "ADMIN_PASSWORD is set to a default or blank value. It is needed on the first start to create "
+            "the admin account. Set a strong password in your .env file and restart."
+        )
+        sys.exit(1)
 
     # Reset any plugin runtime DB rows left in a non-stopped state from a
     # previous run. The in-memory process dict is empty on a fresh start so
@@ -236,36 +238,8 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 
-_UPLOAD_PATHS = ("/api/backup/restore", "/api/plugins/preview-install", "/api/plugins/install")
-_UPLOAD_PATH_SUFFIXES = ("/documents", "/quote-documents")
-MULTIPART_ENVELOPE_ALLOWANCE_BYTES = 1024 * 1024
-
-
-@app.middleware("http")
-async def reject_oversized_uploads(request: Request, call_next):
-    """F10: reject oversized uploads before buffering the full body."""
-    if request.method == "POST":
-        path = request.url.path
-        is_upload = path in _UPLOAD_PATHS or any(path.endswith(s) for s in _UPLOAD_PATH_SUFFIXES)
-        if is_upload:
-            cl_header = request.headers.get("content-length")
-            if cl_header is not None:
-                max_upload_mb = (
-                    settings.MAX_PLUGIN_PACKAGE_SIZE_MB
-                    if path.startswith("/api/plugins/")
-                    else settings.MAX_UPLOAD_SIZE_MB
-                )
-                max_request_bytes = max_upload_mb * 1024 * 1024 + MULTIPART_ENVELOPE_ALLOWANCE_BYTES
-                try:
-                    cl_value = int(cl_header)
-                except ValueError:
-                    cl_value = 0
-                if cl_value > max_request_bytes:
-                    return JSONResponse(
-                        status_code=413,
-                        content={"detail": f"File exceeds the maximum allowed size of {max_upload_mb} MB."},
-                    )
-    return await call_next(request)
+# Stops an upload body once it passes the size limit, with or without a Content-Length header.
+app.add_middleware(UploadSizeLimitMiddleware)
 
 
 @app.middleware("http")
