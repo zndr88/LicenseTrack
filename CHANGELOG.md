@@ -15,6 +15,14 @@ contracts will be called out under a **Breaking** heading in future releases.
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-13
+
+This maintenance release for 1.2 adds archive mode, an admin setting for the
+automatic sign-out time, a company stylesheet that survives updates and five
+license metrics. CSV import now skips a value it cannot read with a note instead
+of stopping the row. It adds one database migration; see the
+[upgrade guide](wiki/operations/upgrade.md#upgrading-to-123).
+
 ### Added
 
 - PostgreSQL 16 or newer as an alternative to SQLite for container deployments,
@@ -2288,7 +2296,8 @@ the release remains 1.0.0.
 - Configurable upload size and extension allow-list, CORS origin allow-list,
   and session cookie controls.
 
-[Unreleased]: https://github.com/zndr88/LicenseTrack/compare/v1.2.2...HEAD
+[Unreleased]: https://github.com/zndr88/LicenseTrack/compare/v1.2.3...HEAD
+[1.2.3]: https://github.com/zndr88/LicenseTrack/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/zndr88/LicenseTrack/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/zndr88/LicenseTrack/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/zndr88/LicenseTrack/compare/v1.1.24...v1.2.0
