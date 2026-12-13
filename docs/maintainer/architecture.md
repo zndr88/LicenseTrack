@@ -481,7 +481,7 @@ The restore flow in `backend/app/routes/backup.py` must quiesce all database con
 
 `restore_maintenance.py` blocks new ordinary requests and scheduler database jobs
 and waits for active requests and background jobs to drain before replacement.
-Keep scheduler work inside its `_run_database_job` coordination boundary.
+Keep scheduler work inside its `_run_database_job` coordination boundary. The application starts the loop through `supervise_scheduler`, which starts `start_scheduler` again after a pause if it ever ends or raises; each job in the loop still handles its own errors so one failing job does not skip the others in that pass.
 
 Restore accepts either an uploaded archive or an exact allow-listed filename
 returned by the configured server backup directory. `backup_service` classifies

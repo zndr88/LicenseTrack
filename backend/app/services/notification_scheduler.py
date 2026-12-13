@@ -163,6 +163,34 @@ async def _load_backup_settings() -> GlobalSettings | None:
         return None
 
 
+# How long the supervisor waits before starting the scheduler loop again.
+SCHEDULER_RESTART_DELAY_SECONDS = 60
+
+
+async def supervise_scheduler(run=None) -> None:
+    """Run the scheduler loop and start it again whenever it stops.
+
+    Each job in the loop handles its own errors, but an error outside those
+    handlers would otherwise end all scheduled work (alerts, retirements,
+    webhook delivery, backups) until the application is restarted. Only
+    cancellation, at shutdown, ends this function.
+    """
+    run = run or start_scheduler
+    while True:
+        try:
+            await run()
+            log.error(
+                f"Scheduler loop ended unexpectedly; starting it again in {SCHEDULER_RESTART_DELAY_SECONDS} seconds"
+            )
+        except Exception as exc:
+            log.error(
+                f"Scheduler loop stopped on an unexpected error: {exc}. "
+                f"Starting it again in {SCHEDULER_RESTART_DELAY_SECONDS} seconds",
+                exc_info=True,
+            )
+        await asyncio.sleep(SCHEDULER_RESTART_DELAY_SECONDS)
+
+
 async def start_scheduler():
     """Background loop that runs notifications, backups, and audit log pruning once per day."""
     log.info("Notification scheduler started")
@@ -293,7 +321,12 @@ async def start_scheduler():
                     ):
                         await _run_backup(gs_fresh)
 
-                await _run_database_job(run_backup, lock="scheduled_backup")
+                try:
+                    await _run_database_job(run_backup, lock="scheduled_backup")
+                except Exception as exc:
+                    # Claiming the job lock can fail (for example on a busy
+                    # database) before the backup's own error handling starts.
+                    log.error(f"Scheduled backup could not start: {exc}", exc_info=True)
 
         # Run audit log prune once per calendar day (at notification time or backup time)
         today_day = now_after.date().day

@@ -80,7 +80,7 @@ from app.routes import (
     webhooks,
 )
 from app.services import schema_upgrade
-from app.services.notification_scheduler import start_scheduler
+from app.services.notification_scheduler import start_scheduler, supervise_scheduler
 from app.services.restore_maintenance import restore_maintenance
 from app.services.backup_service import FileBackupUnavailableError
 from app.services.schema_upgrade import schema_is_current
@@ -162,7 +162,7 @@ async def lifespan(app: FastAPI):
     except Exception as _exc:
         logger.warning("Plugin runtime status reset skipped: %s", _exc)
 
-    task = asyncio.create_task(start_scheduler())
+    task = asyncio.create_task(supervise_scheduler(start_scheduler))
     yield
 
     # Gracefully stop all managed plugin processes before the event loop exits.
