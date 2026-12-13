@@ -208,3 +208,55 @@ async def test_revoked_api_token_is_rejected(test_app, auth_headers):
 
     resp = await test_app.get("/api/licenses", headers={"Authorization": f"Bearer {body['token']}"})
     assert resp.status_code == 401
+
+
+async def _token_manager(test_app, db_session, auth_headers) -> dict:
+    """A token that can manage tokens. The app cannot grant that scope, so set it directly."""
+    resp = await test_app.post(
+        "/api/api-tokens",
+        headers=auth_headers,
+        json={"name": "Token manager", "scopes": ["licenses:read"]},
+    )
+    assert resp.status_code == 201, resp.text
+    stored = await db_session.scalar(select(ApiToken).where(ApiToken.id == resp.json()["id"]))
+    stored.scopes = "admin:tokens licenses:read"
+    await db_session.commit()
+    return {"Authorization": f"Bearer {resp.json()['token']}"}
+
+
+async def test_api_token_cannot_grant_scopes_it_does_not_hold(test_app, db_session, auth_headers):
+    manager = await _token_manager(test_app, db_session, auth_headers)
+
+    resp = await test_app.post(
+        "/api/api-tokens",
+        headers=manager,
+        json={"name": "Wider", "scopes": ["licenses:read", "licenses:write"]},
+    )
+
+    assert resp.status_code == 403, resp.text
+    assert "licenses:write" in resp.json()["detail"]
+    listed = await test_app.get("/api/api-tokens", headers=auth_headers)
+    assert [t["name"] for t in listed.json()] == ["Token manager"]
+
+
+async def test_api_token_can_grant_its_own_scopes(test_app, db_session, auth_headers):
+    manager = await _token_manager(test_app, db_session, auth_headers)
+
+    resp = await test_app.post(
+        "/api/api-tokens",
+        headers=manager,
+        json={"name": "Reader", "scopes": ["licenses:read"]},
+    )
+
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["scopes"] == ["licenses:read"]
+
+
+async def test_signed_in_admin_can_still_grant_any_scope(test_app, auth_headers):
+    resp = await test_app.post(
+        "/api/api-tokens",
+        headers=auth_headers,
+        json={"name": "Everything", "scopes": ["licenses:write", "documents:write", "extensions:write"]},
+    )
+
+    assert resp.status_code == 201, resp.text
