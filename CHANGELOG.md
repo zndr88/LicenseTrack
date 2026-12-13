@@ -25,6 +25,50 @@ contracts will be called out under a **Breaking** heading in future releases.
   same pre-upgrade snapshot as startup. Set `RUN_MIGRATIONS_ON_STARTUP=false`
   to stop the app from upgrading at startup; it then refuses to start until the
   database is current. Startup upgrades stay on by default.
+
+### Changed
+
+- The SQLite database now runs in WAL mode, which makes busy servers faster.
+  The database folder now also holds `licenses.db-wal` and `licenses.db-shm`
+  while the app runs; keep them with the database and keep it on a local disk.
+- When more than one copy of LicenseTrack shares a database, license retirement,
+  maintenance hand-over, the evidence-transfer retry and the scheduled backup now
+  run in only one copy at a time.
+- PO numbers are now matched through a stored, normalized copy of the PO number
+  instead of a database function. Matching rules are unchanged. Existing
+  databases are updated automatically on upgrade.
+
+### Removed
+
+- **Breaking:** the `totalPoPrice` license API field, deprecated in 1.2.0, is
+  gone from license and pending-order conversion requests and responses. A
+  request that still sends it is handled like any other undocumented field:
+  ignored with a logged warning, or rejected with a 422 when
+  `STRICT_REQUEST_FIELDS=true`. A single-field license update naming
+  `totalPoPrice` is rejected. Line Total stays quantity × unit price and the
+  calculated Total PO Value is unchanged. CSV files and mapping profiles saved
+  before 1.2.0 that still carry a Total PO Price column keep importing; the
+  column is skipped with a warning.
+
+### Fixed
+
+- Several requests writing at the same time no longer fail with a server
+  error. A write now waits up to 15 seconds for the database; if it is still
+  busy, the API answers 503 with a `Retry-After` header so integrations can
+  retry.
+- Restoring a backup no longer leaves temporary database files behind in the
+  database folder.
+
+## [1.2.3] - 2026-12-13
+
+This maintenance release for 1.2 adds archive mode, an admin setting for the
+automatic sign-out time, a company stylesheet that survives updates and five
+license metrics. CSV import now skips a value it cannot read with a note instead
+of stopping the row. It adds one database migration; see the
+[upgrade guide](wiki/operations/upgrade.md#upgrading-to-123).
+
+### Added
+
 - Admins can set how long LicenseTrack waits before signing out an inactive
   user, under Admin Settings > General > Sign-in Sessions (5 to 1440 minutes,
   30 by default). A new value applies to everyone straight away.
@@ -51,15 +95,6 @@ contracts will be called out under a **Breaking** heading in future releases.
 - The global settings API now accepts a `session_timeout` from 5 to 1440
   minutes. A value already stored outside this range keeps working until it is
   changed.
-- The SQLite database now runs in WAL mode, which makes busy servers faster.
-  The database folder now also holds `licenses.db-wal` and `licenses.db-shm`
-  while the app runs; keep them with the database and keep it on a local disk.
-- When more than one copy of LicenseTrack shares a database, license retirement,
-  maintenance hand-over, the evidence-transfer retry and the scheduled backup now
-  run in only one copy at a time.
-- PO numbers are now matched through a stored, normalized copy of the PO number
-  instead of a database function. Matching rules are unchanged. Existing
-  databases are updated automatically on upgrade.
 - CSV import now reads Core Points and Processor Points as Points / Credits
   instead of Per Core and Per CPU. It also recognises wordings such as
   "Microsoft User CAL" or "Device Client Access License", and Node Locked or
@@ -79,29 +114,11 @@ contracts will be called out under a **Breaking** heading in future releases.
   on the rows shown. **Possible duplicates** counts rows instead of messages,
   and **Errors** no longer counts maintenance rows that only need a parent.
 
-### Removed
-
-- **Breaking:** the `totalPoPrice` license API field, deprecated in 1.2.0, is
-  gone from license and pending-order conversion requests and responses. A
-  request that still sends it is handled like any other undocumented field:
-  ignored with a logged warning, or rejected with a 422 when
-  `STRICT_REQUEST_FIELDS=true`. A single-field license update naming
-  `totalPoPrice` is rejected. Line Total stays quantity × unit price and the
-  calculated Total PO Value is unchanged. CSV files and mapping profiles saved
-  before 1.2.0 that still carry a Total PO Price column keep importing; the
-  column is skipped with a warning.
-
 ### Fixed
 
 - A CSV row missing only its publisher or only its description imports as
   "Unknown" again when the file also has custom-field columns. Before, such a
   row was blocked as an error.
-- Several requests writing at the same time no longer fail with a server
-  error. A write now waits up to 15 seconds for the database; if it is still
-  busy, the API answers 503 with a `Retry-After` header so integrations can
-  retry.
-- Restoring a backup no longer leaves temporary database files behind in the
-  database folder.
 - Deleting a user who had marked a renewal notice as handled no longer fails
   with a server error. The license keeps its handled date.
 - The coverage history in License Details now updates straight after
@@ -2288,7 +2305,8 @@ the release remains 1.0.0.
 - Configurable upload size and extension allow-list, CORS origin allow-list,
   and session cookie controls.
 
-[Unreleased]: https://github.com/zndr88/LicenseTrack/compare/v1.2.2...HEAD
+[Unreleased]: https://github.com/zndr88/LicenseTrack/compare/v1.2.3...HEAD
+[1.2.3]: https://github.com/zndr88/LicenseTrack/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/zndr88/LicenseTrack/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/zndr88/LicenseTrack/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/zndr88/LicenseTrack/compare/v1.1.24...v1.2.0

@@ -29,6 +29,32 @@ retrying the upgrade.
 
 ## Before upgrading
 
+### Upgrading to 1.2.3
+
+1.2.3 is a maintenance release for 1.2 with fixes and a few small features. It
+adds one database migration, which LicenseTrack applies at startup after taking
+its pre-upgrade snapshot. Follow the normal upgrade steps below. When upgrading
+from a release before 1.2.0, also follow the 1.2.0 guidance.
+
+- Take the volume backup described below before upgrading. Going back to 1.2.2
+  after a license uses one of the new metrics (User CAL, Device CAL, Per Server,
+  Per Installation, Points / Credits) needs the database from before the upgrade.
+- The automatic sign-out time is now set in Admin Settings > General > Sign-in
+  Sessions. The value you had keeps working.
+- A company stylesheet can be placed at `custom.css` beside the storage folder
+  (for example `/data/custom.css`); it survives later upgrades. See
+  [Company stylesheet](deployment.md#company-stylesheet).
+- CSV import now skips a value it cannot read instead of stopping the row, and
+  notes what it skipped in the license's notes. Review **Values skipped** in the
+  preview before importing.
+- CSV imports now have the same size limit as other uploads
+  (`MAX_UPLOAD_SIZE_MB`, 20 MB by default). Raise it before upgrading if you
+  import larger files.
+- `ADMIN_PASSWORD` is now only needed on the first start. You can delete it
+  from `.env` or `/etc/licensetrack/licensetrack.env` after upgrading; see
+  [First launch & login](../getting-started/first-login.md). Put it back before
+  going back to 1.2.2 or older.
+
 ### Upgrading to 1.2.2
 
 1.2.2 is a maintenance release for 1.2 with fixes and small improvements. It
@@ -230,7 +256,7 @@ curl http://localhost:8080/api/health
 The health response should include the expected version:
 
 ```json
-{"status":"ok","version":"1.2.2"}
+{"status":"ok","version":"1.2.3"}
 ```
 
 Log in and smoke-test license listing, document downloads, settings, backup listing, and any configured SMTP/OIDC integrations.
@@ -303,7 +329,7 @@ podman rm licensetrack
 Build the new image from the release source:
 
 ```bash
-podman build -t license-lifecycle-system:1.2.2 .
+podman build -t license-lifecycle-system:1.2.3 .
 ```
 
 Start the new container with the same volume mounted at `/data`:
@@ -312,7 +338,7 @@ Start the new container with the same volume mounted at `/data`:
 podman run -d --name licensetrack -p 8080:8000 \
   --env-file .env \
   -v license_lifecycle_data:/data \
-  license-lifecycle-system:1.2.2
+  license-lifecycle-system:1.2.3
 ```
 
 Check health:
