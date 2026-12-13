@@ -56,10 +56,10 @@ Copy that value somewhere safe, then open the `.env` file in the editor of your 
 
 ![Setting JWT_SECRET in the .env file](../assets/install-jwt-secret.png)
 
-Change any other setting you like — for this example we keep the defaults. Scroll down to **`ADMIN_PASSWORD`** and set a non-standard first-time password. You will be required to change it on first login.
+Change any other setting you like — for this example we keep the defaults. Scroll down to **`ADMIN_PASSWORD`** and set a non-standard first-time password. You will be required to change it on first login. It is only needed for the first start: once you have changed it, you can delete the line (see [First launch & login](first-login.md)).
 
 !!! warning "Startup rejects weak values"
-    The app refuses to start if `JWT_SECRET` is missing or unsafe, or if `ADMIN_PASSWORD` is blank or a common default such as `admin`, `password`, or `changeme`. Pick a real password here.
+    The app refuses to start if `JWT_SECRET` is missing or unsafe, or if `ADMIN_PASSWORD` is blank or a common default such as `admin`, `password`, or `changeme` on the first start, before the admin account exists. Pick a real password here.
 
 ![Setting ADMIN_PASSWORD in the .env file](../assets/install-admin-password.png)
 

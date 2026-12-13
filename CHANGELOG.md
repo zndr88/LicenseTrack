@@ -86,6 +86,17 @@ of stopping the row. It adds one database migration; see the
 
 - Updated DOMPurify, which is part of the shipped app, and two development-only
   packages (cross-spawn and minimatch) for published security advisories.
+- An API token can now only grant a new token the scopes it holds itself.
+- Signing in with the user name of an SSO account now gives the same answer as
+  a wrong password, so the sign-in page no longer shows which accounts use SSO.
+- The upload size limit now applies while a file is being received, also when
+  the request does not state its size, and file uploads are read in pieces up
+  to the limit. CSV imports now have the same limit as other uploads
+  (`MAX_UPLOAD_SIZE_MB`, 20 MB by default).
+- `ADMIN_PASSWORD` is now only read on the first start, when the admin account
+  is created. After the first sign-in you can delete it from `.env` or
+  `/etc/licensetrack/licensetrack.env`; see "First launch & login". Put it back
+  before going back to an older release, which needs it to start.
 
 ## [1.2.2] - 2026-11-30
 
