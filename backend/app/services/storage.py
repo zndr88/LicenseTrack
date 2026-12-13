@@ -23,6 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.models.settings import GlobalSettings
+from app.services.upload_limits import read_upload
 
 logger = logging.getLogger("license_lifecycle.storage")
 
@@ -200,7 +201,7 @@ async def _save_upload(
     directory: Path,
     storage_base: Optional[str],
 ) -> tuple[str, int]:
-    return _save_bytes(await file.read(), file.filename, directory, storage_base)
+    return _save_bytes(await read_upload(file), file.filename, directory, storage_base)
 
 
 # ---------------------------------------------------------------------------

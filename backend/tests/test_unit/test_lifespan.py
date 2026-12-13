@@ -72,3 +72,19 @@ async def test_lifespan_does_not_migrate_when_snapshot_fails(monkeypatch):
             pass
 
     assert upgrades == []
+
+
+async def test_lifespan_exits_when_first_start_has_a_weak_admin_password(monkeypatch):
+    from app.seed import WeakAdminPasswordError
+
+    async def refusing_seed():
+        raise WeakAdminPasswordError("weak")
+
+    monkeypatch.setattr(main_module, "create_pre_migration_snapshot", lambda: None)
+    monkeypatch.setattr(main_module.alembic_command, "upgrade", lambda _cfg, _revision: None)
+    monkeypatch.setattr("app.seed.seed", refusing_seed)
+    monkeypatch.setattr(main_module.settings, "JWT_SECRET", "test-secret")
+
+    with pytest.raises(SystemExit):
+        async with main_module.lifespan(main_module.app):
+            pass

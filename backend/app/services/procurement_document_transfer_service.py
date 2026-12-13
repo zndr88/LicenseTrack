@@ -10,6 +10,7 @@ from app.models.document import ProcurementDocument, ProcurementDocumentCategory
 from app.models.settings import GlobalSettings
 from app.models.sourcing import SourcingItem, SourcingQuoteDocument
 from app.services import storage
+from app.services.upload_limits import read_upload
 
 StoredProcurementPath = tuple[str, str | None]
 
@@ -24,7 +25,7 @@ def _cleanup_paths(paths: list[StoredProcurementPath]) -> None:
 
 async def validate_invoice_file(file: UploadFile) -> tuple[bytes, str, str]:
     """Read and validate an invoice upload. Returns (content, filename, mime_type)."""
-    content = await file.read()
+    content = await read_upload(file)
     max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
     if len(content) > max_bytes:
         raise HTTPException(
