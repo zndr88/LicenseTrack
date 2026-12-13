@@ -133,8 +133,6 @@ async def test_create_purchase_license_mirrors_bundled_subscription_support(db_s
         maintenance_end_date=date(2025, 12, 31),
         maintenance_cost="999.00",
         unit_price="300.00",
-        # Stale stored value: the cost follows quantity x unit price.
-        total_po_price="3600.00",
         start_date=date(2026, 1, 1),
         end_date=date(2026, 12, 31),
     )
@@ -164,10 +162,8 @@ async def test_create_maintenance_purchase_uses_created_parent_map(db_session):
         license_type=LicenseType.maintenance,
         parent_sourcing_item_id=77,
         end_date=date(2027, 12, 31),
-        # maintenance_cost mirrors the child's own line total (qty × unit
-        # price), not the deprecated stored total_po_price aggregate.
+        # maintenance_cost mirrors the child's own line total (qty × unit price).
         unit_price="250",
-        total_po_price="999.99",
     )
 
     maintenance = await maintenance_linker.create_maintenance_purchase(

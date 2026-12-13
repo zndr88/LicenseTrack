@@ -131,7 +131,6 @@ def test_bundled_included_support_cost_ignores_stored_line_total():
         "end_date": None,
         "quantity": "5",
         "unit_price": "12.80",
-        "total_po_price": "2351.22",
     }
 
     apply_bundled_included_support_defaults(data)

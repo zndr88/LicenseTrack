@@ -23,7 +23,6 @@ def make_license(**overrides):
         "license_metric": LicenseMetric.per_user,
         "quantity": "1",
         "unit_price": "100",
-        "total_po_price": "",
         "po_total_override": None,
         "currency": "EUR",
         "start_date": today - timedelta(days=30),
@@ -284,7 +283,6 @@ def test_detailed_report_phase_contracts_remain_stable(monkeypatch):
             parent_license_id=3,
             quantity="1",
             unit_price="300",
-            total_po_price="300",
             po_number="PO-4",
             start_date=today - timedelta(days=274),
             end_date=today + timedelta(days=90),
@@ -374,8 +372,8 @@ def test_report_csv_neutralizes_formula_like_text():
     assert "'=WEBSERVICE('bad')" in content
 
 
-def test_line_without_quantity_or_price_is_unpriced_even_with_stored_total():
-    licenses = [make_license(quantity="", unit_price="", total_po_price="5000")]
+def test_line_without_quantity_or_price_is_unpriced():
+    licenses = [make_license(quantity="", unit_price="")]
 
     report = build_report_model(licenses, ReportOptions(forecast_years=1, annual_uplift_pct=Decimal("0")))
 

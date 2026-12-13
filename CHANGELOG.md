@@ -89,7 +89,8 @@ contracts will be called out under a **Breaking** heading in future releases.
   `totalPoPrice` is rejected. Line Total stays quantity × unit price and the
   calculated Total PO Value is unchanged. CSV files and mapping profiles saved
   before 1.2.0 that still carry a Total PO Price column keep importing; the
-  column is skipped with a warning.
+  column is skipped with a warning. The unused database column behind the field
+  is dropped on upgrade, and the values it still held are not kept.
 
 ### Fixed
 

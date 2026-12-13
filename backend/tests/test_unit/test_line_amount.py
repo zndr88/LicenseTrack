@@ -35,13 +35,11 @@ APP = Path(__file__).resolve().parents[2] / "app"
 
 
 def test_stored_line_total_is_only_touched_by_its_compatibility_owners():
-    """The retired stored Line Total may only be declared as a database column
-    or recognized by CSV import to warn."""
+    """The retired stored Line Total may only be recognized by CSV import to warn."""
     assert find_definitions(
         APP,
         r"\btotal_po_price\b",
         owners={
-            "models/license.py",
             "routes/csv_import.py",
             "services/csv_fields.py",
             "services/csv_importer.py",

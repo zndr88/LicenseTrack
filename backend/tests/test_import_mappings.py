@@ -414,5 +414,4 @@ async def test_execute_import_does_not_store_a_total_po_price_mapping(test_app, 
         select(License).where(License.software_description == "Legacy Mapped Suite")
     )
     assert license_obj is not None
-    assert license_obj.total_po_price == ""
     assert license_obj.unit_price == "10"

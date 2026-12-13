@@ -319,9 +319,6 @@ async def test_licenses_export_headers_and_representative_csv_content(
         license_metric=LicenseMetric.per_user,
         quantity="25",
         unit_price="12.00",
-        # Deliberately stale stored value. Total PO Value uses the manual PO
-        # override and Line Total is quantity x unit price; nothing reads this.
-        total_po_price="999.99",
         currency="EUR",
         start_date=date(2026, 1, 1),
         end_date=date(2026, 12, 31),
