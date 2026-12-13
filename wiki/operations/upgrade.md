@@ -47,6 +47,13 @@ from a release before 1.2.0, also follow the 1.2.0 guidance.
 - CSV import now skips a value it cannot read instead of stopping the row, and
   notes what it skipped in the license's notes. Review **Values skipped** in the
   preview before importing.
+- CSV imports now have the same size limit as other uploads
+  (`MAX_UPLOAD_SIZE_MB`, 20 MB by default). Raise it before upgrading if you
+  import larger files.
+- `ADMIN_PASSWORD` is now only needed on the first start. You can delete it
+  from `.env` or `/etc/licensetrack/licensetrack.env` after upgrading; see
+  [First launch & login](../getting-started/first-login.md). Put it back before
+  going back to 1.2.2 or older.
 
 ### Upgrading to 1.2.2
 
