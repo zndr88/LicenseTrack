@@ -39,8 +39,9 @@ These are best-effort goals for releases, not guarantees:
 
 The application ships with the following defenses enabled by default:
 
-- Startup refuses to run with a blank or common-default `JWT_SECRET` or
-  `ADMIN_PASSWORD`.
+- Startup refuses to run with a blank or common-default `JWT_SECRET`, and the
+  first start refuses a blank or common-default `ADMIN_PASSWORD`. That value is
+  only read to create the admin account and can be removed afterwards.
 - Passwords are hashed with bcrypt; the initial admin account is forced to
   change its password on first login.
 - Login attempts are throttled per username **and** per source IP, so neither

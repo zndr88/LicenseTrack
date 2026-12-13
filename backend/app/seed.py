@@ -22,6 +22,13 @@ from app.models import AuthProvider, GlobalSettings, User, UserRole, UserSetting
 log = logging.getLogger(__name__)
 
 
+WEAK_ADMIN_PASSWORDS = frozenset({"admin", "password", "", "changeme", "changeme_required"})
+
+
+class WeakAdminPasswordError(RuntimeError):
+    """ADMIN_PASSWORD is blank or a common default while the first admin is being created."""
+
+
 def _hash_password(plain: str) -> str:
     return auth.hash_password(plain)
 
@@ -33,6 +40,11 @@ async def seed() -> None:
             log.info("Database already seeded - skipping.")
             print("Database already seeded - nothing to do.")
             return
+
+        # ADMIN_PASSWORD is only used here, on the first start. Once the admin exists it
+        # may be removed from the environment file.
+        if (settings.ADMIN_PASSWORD or "").lower() in WEAK_ADMIN_PASSWORDS:
+            raise WeakAdminPasswordError("ADMIN_PASSWORD is blank or a common default")
 
         admin = User(
             username="admin",

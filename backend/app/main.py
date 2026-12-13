@@ -137,16 +137,17 @@ async def lifespan(app: FastAPI):
         )
         sys.exit(1)
 
-    admin_pw = settings.ADMIN_PASSWORD or ""
-    if admin_pw.lower() in ("admin", "password", "", "changeme", "changeme_required"):
-        logger.critical(
-            "ADMIN_PASSWORD is set to a default or blank value. Set a strong password in your .env file and restart."
-        )
-        sys.exit(1)
-
+    from app.seed import WeakAdminPasswordError
     from app.seed import seed as run_seed
 
-    await run_seed()
+    try:
+        await run_seed()
+    except WeakAdminPasswordError:
+        logger.critical(
+            "ADMIN_PASSWORD is set to a default or blank value. It is needed on the first start to create "
+            "the admin account. Set a strong password in your .env file and restart."
+        )
+        sys.exit(1)
 
     # Reset any plugin runtime DB rows left in a non-stopped state from a
     # previous run. The in-memory process dict is empty on a fresh start so
