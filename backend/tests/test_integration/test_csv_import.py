@@ -2580,7 +2580,6 @@ async def test_confirm_import_parses_declared_belgian_locale(
     assert license_obj.start_date == date(2027, 2, 1)
     assert license_obj.quantity == "1000000"
     assert license_obj.unit_price == "1234.50"
-    assert license_obj.total_po_price == ""
 
 
 # ---------------------------------------------------------------------------

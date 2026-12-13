@@ -24,7 +24,6 @@ def make_license(**overrides) -> License:
         "quantity": "25",
         "sku_code": "SKU-1",
         "unit_price": "100",
-        "total_po_price": "2500",
         "currency": "EUR",
         "supplier": "Acme Ltd",
         "contact_email": "owner@example.com",
@@ -357,8 +356,8 @@ def test_mark_predecessor_renewed_does_not_overwrite_existing_successor():
     assert predecessor.renewed_to_id == 98
 
 
-def test_renewal_successor_does_not_copy_stored_line_total():
-    old_license = make_license(total_po_price="9999.00")
+def test_renewal_successor_carries_no_stored_line_total():
+    old_license = make_license()
     item = make_sourcing_item(estimated_total_price="950")
 
     data = build_pending_order_item_license_data({}, set(), item, old_license)
