@@ -20,6 +20,7 @@ from app.services.audit_contracts import format_document_amendment_detail
 from app.services.audit_service import log_event
 from app.services.document_availability_service import get_document_storage_base, with_file_availability
 from app.services.pending_order_service import get_pending_order_or_404
+from app.services.upload_limits import read_upload
 
 router = APIRouter(
     prefix="/api/pending-orders",
@@ -50,7 +51,7 @@ async def upload_pending_order_document(
         target = await db.get(SourcingItem, target_sourcing_item_id) if target_sourcing_item_id else None
         if target is None or target.pending_order_id != order_id:
             raise HTTPException(status_code=422, detail="Select a line in this pending order for the Single document.")
-    content = await file.read()
+    content = await read_upload(file)
     storage.validate_upload(file, content)
     await file.seek(0)
 

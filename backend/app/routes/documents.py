@@ -35,6 +35,7 @@ from app.services.procurement_document_scope_service import (
     filter_viewable_procurement_documents,
     get_procurement_document_licenses,
 )
+from app.services.upload_limits import read_upload
 
 router = APIRouter(tags=["documents"])
 logger = logging.getLogger(__name__)
@@ -82,7 +83,7 @@ async def upload_document(
         raise HTTPException(status_code=404, detail="License not found")
 
     # Read content once for validation; storage.save_file will seek(0) to re-read
-    content = await file.read()
+    content = await read_upload(file)
     storage.validate_upload(file, content, allowed_mimes=DOCUMENT_MIME_TYPES)
     await file.seek(0)
 
