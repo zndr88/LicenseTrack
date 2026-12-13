@@ -246,17 +246,13 @@ async def login(
 
     user = await db.scalar(select(User).where(User.username == body.username))
 
-    if user is not None and user.auth_provider == AuthProvider.oidc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="This account uses SSO. Use Sign in with SSO instead.",
-        )
-
-    if user is not None:
+    # An SSO account fails exactly like a wrong password, so the answer does not
+    # tell an anonymous caller which user names are SSO accounts.
+    if user is not None and user.auth_provider != AuthProvider.oidc:
         password_valid = auth.verify_password(body.password, user.hashed_password) and user.is_active
     else:
-        # Verify against a dummy hash so a missing user costs the same time as a
-        # wrong password, closing the username-enumeration timing side channel.
+        # Verify against a dummy hash so a missing user or an SSO account costs the
+        # same time as a wrong password, closing the username-enumeration timing side channel.
         auth.verify_password(body.password, _DUMMY_PASSWORD_HASH)
         password_valid = False
 
