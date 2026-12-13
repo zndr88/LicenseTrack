@@ -93,6 +93,10 @@ contracts will be called out under a **Breaking** heading in future releases.
 
 ### Fixed
 
+- The background scheduler now starts itself again if it stops on an unexpected
+  error. Before, alerts, scheduled retirements, webhook delivery and scheduled
+  backups stayed stopped until the application was restarted, with nothing in
+  the interface to show it.
 - A CSV row missing only its publisher or only its description imports as
   "Unknown" again when the file also has custom-field columns. Before, such a
   row was blocked as an error.

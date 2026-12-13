@@ -976,3 +976,127 @@ def test_every_scheduler_lock_name_is_listed():
     source = inspect.getsource(notification_scheduler.start_scheduler)
     for name in ("evidence_transfer_sweep", "license_retirement", "maintenance_hand_over", "scheduled_backup"):
         assert f'lock="{name}"' in source, name
+
+
+async def test_scheduler_keeps_running_when_the_backup_lock_cannot_be_claimed(db_session, monkeypatch, tmp_path):
+    """A database error while claiming the backup job must not end the loop."""
+    import datetime as dt_module
+
+    from sqlalchemy.exc import OperationalError
+
+    _patch_scheduler_session(monkeypatch, db_session)
+    db_session.add(
+        GlobalSettings(
+            id=1,
+            notification_send_hour=7,
+            backup_enabled=True,
+            backup_hour=2,
+            backup_location=str(tmp_path),
+            backup_keep=2,
+        )
+    )
+    await db_session.commit()
+
+    events = []
+
+    async def failing_lock(name, job, **_kwargs):
+        if name == "scheduled_backup":
+            events.append("backup claim failed")
+            raise OperationalError("UPDATE scheduler_job_locks", {}, Exception("database is locked"))
+        return await job()
+
+    async def fake_prune(_retention_days):
+        events.append("prune")
+
+    monkeypatch.setattr(notification_scheduler, "run_locked_job", failing_lock)
+    monkeypatch.setattr(notification_scheduler, "_prune_audit_log", fake_prune)
+    monkeypatch.setattr(notification_scheduler, "dispatch_pending_webhooks", lambda: _async_return(0))
+    monkeypatch.setattr(notification_scheduler, "run_daily_notifications", lambda db: _async_return({"sent": 0}))
+
+    _before = dt_module.datetime(2026, 5, 21, 1, 59, tzinfo=dt_module.timezone.utc)
+    _after = dt_module.datetime(2026, 5, 21, 2, 1, tzinfo=dt_module.timezone.utc)
+    _now_seq = [_before, _after]  # now, now_after
+
+    class _FakeDT(dt_module.datetime):
+        _idx = 0
+
+        @classmethod
+        def now(cls, tz=None):  # type: ignore[override]
+            val = _now_seq[min(cls._idx, len(_now_seq) - 1)]
+            cls._idx += 1
+            return val
+
+    monkeypatch.setattr(notification_scheduler, "datetime", _FakeDT)
+
+    sleep_call_count = [0]
+
+    async def controlled_sleep(seconds):
+        sleep_call_count[0] += 1
+        if sleep_call_count[0] > 2:
+            raise StopAsyncIteration
+
+    monkeypatch.setattr(notification_scheduler.asyncio, "sleep", controlled_sleep)
+    with pytest.raises(StopAsyncIteration):
+        await notification_scheduler.start_scheduler()
+
+    # The step after the backup ran, so the failed claim did not end the pass.
+    assert events[events.index("backup claim failed") + 1] == "prune"
+
+
+async def test_supervisor_starts_the_scheduler_again_after_an_unexpected_error(monkeypatch):
+    import asyncio
+
+    runs = []
+    pauses = []
+
+    async def loop_that_fails_once():
+        runs.append(len(runs) + 1)
+        if len(runs) == 1:
+            raise RuntimeError("unexpected")
+        raise asyncio.CancelledError
+
+    async def no_wait(seconds):
+        pauses.append(seconds)
+
+    monkeypatch.setattr(notification_scheduler.asyncio, "sleep", no_wait)
+    with pytest.raises(asyncio.CancelledError):
+        await notification_scheduler.supervise_scheduler(loop_that_fails_once)
+
+    assert runs == [1, 2]
+    assert pauses == [notification_scheduler.SCHEDULER_RESTART_DELAY_SECONDS]
+
+
+async def test_supervisor_starts_the_scheduler_again_when_the_loop_returns(monkeypatch):
+    import asyncio
+
+    runs = []
+
+    async def loop_that_returns_once():
+        runs.append(len(runs) + 1)
+        if len(runs) == 2:
+            raise asyncio.CancelledError
+
+    async def no_wait(_seconds):
+        return None
+
+    monkeypatch.setattr(notification_scheduler.asyncio, "sleep", no_wait)
+    with pytest.raises(asyncio.CancelledError):
+        await notification_scheduler.supervise_scheduler(loop_that_returns_once)
+
+    assert runs == [1, 2]
+
+
+async def test_supervisor_stops_when_cancelled():
+    import asyncio
+
+    started = asyncio.Event()
+
+    async def loop_that_waits():
+        started.set()
+        await asyncio.Event().wait()
+
+    task = asyncio.create_task(notification_scheduler.supervise_scheduler(loop_that_waits))
+    await started.wait()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
