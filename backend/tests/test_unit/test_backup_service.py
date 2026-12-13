@@ -48,6 +48,7 @@ def _make_db(path) -> None:
             end_date DATE,
             created_at DATETIME,
             po_number VARCHAR(200) NOT NULL DEFAULT '',
+            total_po_price VARCHAR(50) NOT NULL DEFAULT '',
             source_sourcing_item_id INTEGER
         )"""
     )
